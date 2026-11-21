@@ -1,0 +1,40 @@
+---
+import { codecs } from '../../../tools/browser/encoders/encoders.js';
+const options = Object.entries(codecs).map(([value, c]) => ({ value, label: c.label }));
+---
+<div class="pb-tool" data-encoder>
+  <label for="enc-in"><strong>Input</strong></label>
+  <textarea id="enc-in" spellcheck="false" autocomplete="off"></textarea>
+  <div class="pb-row">
+    <label for="enc-codec">Format</label>
+    <select id="enc-codec">{options.map((o) => <option value={o.value}>{o.label}</option>)}</select>
+    <button type="button" class="pb-btn" data-act="encode">Encode</button>
+    <button type="button" class="pb-btn" data-act="decode">Decode</button>
+  </div>
+  <p role="alert" data-err hidden></p>
+  <label for="enc-out"><strong>Output</strong></label>
+  <textarea id="enc-out" readonly spellcheck="false"></textarea>
+  <div class="pb-row"><button type="button" class="pb-btn" data-act="copy">Copy output</button><span data-status aria-live="polite"></span></div>
+  <p><small>Runs entirely in your browser. Nothing you type is sent anywhere.</small></p>
+</div>
+<script>
+  import { run } from '../../../tools/browser/encoders/encoders.js';
+  const root = document.querySelector<HTMLElement>('[data-encoder]');
+  if (root) {
+    const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const input = $<HTMLTextAreaElement>('#enc-in'), out = $<HTMLTextAreaElement>('#enc-out');
+    const codec = $<HTMLSelectElement>('#enc-codec'), err = $('[data-err]'), status = $('[data-status]');
+    root.addEventListener('click', async (e) => {
+      const act = (e.target as HTMLElement).closest('button')?.dataset.act;
+      if (!act) return;
+      err.hidden = true; status.textContent = '';
+      if (act === 'copy') {
+        try { await navigator.clipboard.writeText(out.value); status.textContent = 'Copied.'; }
+        catch { out.select(); status.textContent = 'Press Ctrl/Cmd+C to copy.'; }
+        return;
+      }
+      try { out.value = run(codec.value as any, act as 'encode' | 'decode', input.value); }
+      catch (x) { out.value = ''; err.textContent = (x as Error).message; err.hidden = false; }
+    });
+  }
+</script>

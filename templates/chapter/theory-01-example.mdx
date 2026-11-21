@@ -1,0 +1,20 @@
+---
+title: "Theory 1: Concept name"
+kind: theory
+minutes: 15
+labs:
+  - lab-01-example
+sidebar:
+  order: 11
+---
+import Diagram from '@components/Diagram.astro';
+
+Explain the concept in plain language first, then the technical detail.
+
+<Diagram caption="Describe what the diagram shows." code={`flowchart LR
+  A[Attacker] --> B[Target service]
+  B --> C[Impact]`} />
+
+## Practice this
+
+- [Lab 1](/chapters/{{CHAPTER}}/lab-01-example/) exercises this concept.

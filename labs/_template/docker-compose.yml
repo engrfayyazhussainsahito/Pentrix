@@ -1,0 +1,14 @@
+# Template lab. Replace the image, tag, and ports. Keep the isolation settings.
+name: pb-template-lab
+services:
+  target:
+    image: ${LAB_IMAGE:?set LAB_IMAGE, for example registry/image:PINNED_TAG}
+    ports:
+      - "127.0.0.1:8080:80"      # never publish on 0.0.0.0
+    networks: [lab]
+    restart: "no"
+    # privileged: true         # only if documented in the lab, and mark the lab as privileged
+networks:
+  lab:
+    internal: false            # set true if the lab needs no outbound access
+    driver: bridge

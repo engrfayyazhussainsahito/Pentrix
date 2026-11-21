@@ -1,0 +1,33 @@
+---
+title: Encoders and decoders
+description: Encode and decode Base64, Base64url, URL, hex, and HTML entities in your browser.
+kind: tool
+---
+import EncoderTool from '@components/tools/EncoderTool.astro';
+
+| | |
+|---|---|
+| **License** | MIT |
+| **Source** | `tools/browser/encoders/` in this repository |
+| **Live demo** | Right below. It is the tool itself. |
+| **Used in** | Chapter 1 (crypto basics), later web chapters |
+
+<EncoderTool />
+
+## What it does
+
+Converts text to and from the encodings you meet constantly while testing: Base64 in headers and tokens, percent-encoding in URLs, hex in dumps, and HTML entities in output encoding checks.
+
+## Important: encoding is not encryption
+
+Anyone can reverse these encodings without a key. If a secret is only Base64-encoded, it is not protected.
+
+## Examples
+
+- Encode `hello` as Base64 to get `aGVsbG8=`.
+- Decode `%3Cscript%3E` as URL to see `<script>`.
+- Encode `<b>` as HTML entities to see `&lt;b&gt;`, which is how a safe page displays markup as text.
+
+## Deploy it yourself
+
+The whole site is static. Run `npm run build` and publish `dist/` anywhere that serves static files.

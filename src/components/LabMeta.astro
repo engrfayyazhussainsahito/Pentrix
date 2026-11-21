@@ -1,0 +1,23 @@
+---
+interface Props {
+  env: 'docker' | 'external' | 'none';
+  compose?: string; // path inside the repo, e.g. labs/ch01/lab-01/docker-compose.yml
+  targets?: { name: string; url: string }[];
+  repo?: string;
+}
+const { env, compose, targets = [] } = Astro.props;
+const repo = import.meta.env.PUBLIC_REPO ?? 'YOUR-USER/pentesting-bible';
+---
+<div class="pb-labmeta">
+  {env === 'docker' && compose && (
+    <p><strong>Environment:</strong> Docker Compose, run locally. File:
+      <a href={`https://github.com/${repo}/blob/main/${compose}`}><code>{compose}</code></a>
+      (<code>docker compose -f {compose} up -d</code>)</p>
+  )}
+  {env === 'external' && <p><strong>Environment:</strong> external legal target (no local setup).</p>}
+  {env === 'none' && <p><strong>Environment:</strong> your own machine, no target needed.</p>}
+  {targets.length > 0 && (
+    <p><strong>Legal targets:</strong>
+      {targets.map((t, i) => (<span> <a href={t.url} rel="noopener">{t.name}</a>{i < targets.length - 1 ? ',' : ''}</span>))}</p>
+  )}
+</div>

@@ -1,0 +1,57 @@
+---
+title: Chapter template
+description: How every chapter and lab is structured, and the components authors use.
+---
+import Hint from '@components/Hint.astro';
+import Solution from '@components/Solution.astro';
+import Defensive from '@components/Defensive.astro';
+import Diagram from '@components/Diagram.astro';
+import LabScope from '@components/LabScope.astro';
+
+Create a chapter skeleton with one command:
+
+```bash
+npm run new-chapter -- 02-recon-osint 2 "Recon and OSINT"
+npm run check
+```
+
+The skeleton lives in `templates/chapter/`. `npm run check` (also run in CI) fails the build if a theory page has no matching lab, a lab is missing a required section, or a chapter has fewer than 7 labs.
+
+## Folder layout
+
+```text
+docs/chapters/02-recon-osint/
+  index.mdx            objectives, prerequisites, concept-to-lab map, tools, environment
+  theory-01-*.mdx      frontmatter `labs: [lab-01-*, ...]` is required
+  lab-01-*.mdx         7 or more labs
+  quiz.mdx
+  further-reading.mdx
+labs/02-recon-osint/   Docker Compose files, one folder per lab
+```
+
+## Required lab sections
+
+Every lab uses these headings in this order: **Setup, Objective, Walkthrough, Hints, Solution, Defensive takeaways.**
+
+## Component preview
+
+<LabScope />
+
+<Hint n={1}>Hints are collapsed so readers open them one at a time.</Hint>
+
+<Solution>Solutions are collapsed too, so readers attempt the lab first.</Solution>
+
+<Defensive>
+
+- Defensive notes explain prevention and detection for what the lab just taught.
+
+</Defensive>
+
+<Diagram caption="Example diagram rendered locally with Mermaid." code={`flowchart LR
+  Recon --> Scan --> Exploit --> Report`} />
+
+## Rules for contributors
+
+- Targets must be legal: containers in this repo, or platforms that invite testing.
+- No weaponized malware, real credentials, or real-world victims' data.
+- Pin container image tags and bind ports to `127.0.0.1`.

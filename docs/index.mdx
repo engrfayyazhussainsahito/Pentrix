@@ -1,0 +1,38 @@
+---
+title: The Pentesting Bible
+description: A free, open-source penetration testing course from beginner to advanced, with hands-on labs in isolated environments.
+template: splash
+hero:
+  tagline: Learn penetration testing from first principles to red-team concepts. Every theory page has a matching hands-on lab, and every lab runs on a target you are allowed to attack.
+---
+import { Card, CardGrid, LinkButton } from '@astrojs/starlight/components';
+import ProgressSummary from '@components/ProgressSummary.astro';
+
+<p>
+  <LinkButton href="/start-here/disclaimer/" variant="primary">Read this first</LinkButton>
+  <LinkButton href="/chapters/" variant="minimal">Browse the curriculum</LinkButton>
+</p>
+
+<p>
+  <LinkButton href="/start-here/disclaimer/" icon="right-arrow">Read this first</LinkButton>
+  <LinkButton href="/chapters/" variant="minimal">Browse the curriculum</LinkButton>
+</p>
+
+<CardGrid>
+  <Card title="Theory with a lab for each idea" icon="open-book">
+    Chapters pair short theory pages with step-by-step labs that include hints, collapsible solutions, and defensive takeaways.
+  </Card>
+  <Card title="Isolated, legal targets only" icon="warning">
+    Labs run in local Docker containers or on intentionally vulnerable platforms such as Juice Shop, DVWA, TryHackMe, and HackTheBox.
+  </Card>
+  <Card title="Tools Hub" icon="setting">
+    Browser tools that run entirely client-side, plus guides and cheat sheets for installable tools such as Nmap, Burp, and Ghidra.
+  </Card>
+  <Card title="Free and open" icon="github">
+    Code is MIT licensed and content is CC BY-SA 4.0. No accounts, no tracking, no server. Progress stays in your browser.
+  </Card>
+</CardGrid>
+
+## Your progress
+
+<ProgressSummary />

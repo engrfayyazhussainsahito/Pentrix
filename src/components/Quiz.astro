@@ -1,0 +1,15 @@
+---
+interface Props { questions: { q: string; options: string[]; answer: number; explain?: string }[] }
+const { questions } = Astro.props;
+---
+<div class="pb-quiz" data-pb-quiz data-answers={JSON.stringify(questions.map((x) => x.answer))}>
+  {questions.map((x, i) => (
+    <fieldset class="pb-q">
+      <legend>{i + 1}. {x.q}</legend>
+      {x.options.map((o, j) => (<label><input type="radio" name={`q${i}`} value={j} /> {o}</label>))}
+      {x.explain && <p data-explain hidden>{x.explain}</p>}
+    </fieldset>
+  ))}
+  <p><button type="button" class="pb-btn" data-pb-check>Check answers</button>
+    <span data-pb-result aria-live="polite"></span></p>
+</div>

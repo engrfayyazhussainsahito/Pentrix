@@ -1,0 +1,27 @@
+---
+interface Props { code: string; caption: string }
+const { code, caption } = Astro.props;
+---
+<figure class="pb-diagram" role="img" aria-label={caption}>
+  <pre class="mermaid" data-src={code}>{code}</pre>
+  <figcaption>{caption}</figcaption>
+</figure>
+<script>
+  // Mermaid is bundled locally (no CDN) and loaded only on pages that contain a diagram.
+  const nodes = Array.from(document.querySelectorAll<HTMLElement>('pre.mermaid'));
+  if (nodes.length) {
+    const { default: mermaid } = await import('mermaid');
+    const render = async () => {
+      const dark = document.documentElement.dataset.theme !== 'light';
+      mermaid.initialize({ startOnLoad: false, theme: dark ? 'dark' : 'neutral', securityLevel: 'strict' });
+      for (const [i, n] of nodes.entries()) {
+        try {
+          const { svg } = await mermaid.render(`pb-m-${i}-${Date.now()}`, n.dataset.src ?? '');
+          n.innerHTML = svg;
+        } catch { /* leave the source text visible if a diagram fails to parse */ }
+      }
+    };
+    await render();
+    new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  }
+</script>

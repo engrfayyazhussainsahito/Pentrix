@@ -1,0 +1,4 @@
+---
+const { label = 'Mark as complete' } = Astro.props;
+---
+<p><button type="button" class="pb-btn" data-pb-complete data-label={label} aria-pressed="false">{label}</button></p>

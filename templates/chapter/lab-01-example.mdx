@@ -1,0 +1,52 @@
+---
+title: "Lab 1: Lab name"
+kind: lab
+difficulty: beginner
+minutes: 30
+sidebar:
+  order: 101
+---
+import LabMeta from '@components/LabMeta.astro';
+import LabScope from '@components/LabScope.astro';
+import Hint from '@components/Hint.astro';
+import Solution from '@components/Solution.astro';
+import Defensive from '@components/Defensive.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+<LabMeta env="docker" compose="labs/{{CHAPTER}}/lab-01/docker-compose.yml" targets={[{ name: 'OverTheWire Bandit', url: 'https://overthewire.org/wargames/bandit/' }]} />
+<LabScope />
+
+## Setup
+
+Commands to start the environment, and how to confirm it works.
+
+## Objective
+
+One sentence stating what success looks like.
+
+## Walkthrough
+
+1. Step one, with the exact command.
+2. Step two.
+
+## Hints
+
+<Hint n={1}>A nudge that does not give the answer away.</Hint>
+<Hint n={2}>A stronger nudge.</Hint>
+
+## Solution
+
+<Solution>
+The full answer with commands and expected output.
+</Solution>
+
+## Defensive takeaways
+
+<Defensive>
+
+- How a defender would prevent this.
+- How a defender would detect this.
+
+</Defensive>
+
+<CompleteButton label="Mark lab complete" />

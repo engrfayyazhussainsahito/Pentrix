@@ -1,0 +1,8 @@
+---
+interface Props { tools: { name: string; slug: string; license?: string }[] }
+const { tools } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<ul>
+  {tools.map((t) => (<li><a href={`${base}/tools-hub/${t.slug}/`}>{t.name}</a>{t.license && <span> ({t.license})</span>}</li>))}
+</ul>

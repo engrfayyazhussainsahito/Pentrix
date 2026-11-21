@@ -1,0 +1,37 @@
+---
+title: "Overview"
+chapterTitle: "{{NUM}}. {{TITLE}}"
+description: "Learning objectives, prerequisites, tools, and lab environment for {{TITLE}}."
+kind: overview
+sidebar:
+  order: 0
+---
+import ToolsUsed from '@components/ToolsUsed.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+## Learning objectives
+
+By the end of this chapter you will be able to:
+
+- Objective 1 (use a measurable verb: explain, run, exploit, detect, fix).
+- Objective 2.
+
+## Prerequisites
+
+- Chapter links or skills you need first.
+
+## Concept to lab map
+
+| Concept (theory page) | Practise it in |
+|---|---|
+| [Theory 1](/chapters/{{CHAPTER}}/theory-01-example/) | [Lab 1](/chapters/{{CHAPTER}}/lab-01-example/) |
+
+## Tools used
+
+<ToolsUsed tools={[{ name: 'Tool name', slug: 'tool-slug', license: 'License' }]} />
+
+## Lab environment
+
+State the Docker Compose folder under `labs/{{CHAPTER}}/`, then the legal external targets (DVWA, Juice Shop, WebGoat, Metasploitable, VulnHub, HackTheBox, TryHackMe, PortSwigger Academy, OverTheWire) that apply. Follow [Lab setup](/start-here/lab-setup/).
+
+<CompleteButton label="Mark chapter complete" />

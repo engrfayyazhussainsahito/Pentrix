@@ -1,0 +1,31 @@
+---
+title: Sources and curriculum mapping
+description: The courses, frameworks, and standards this curriculum is based on.
+---
+
+This page lists only sources that were opened and read while planning the curriculum. Sources still to be reviewed are listed separately and will be added as their chapters are written.
+
+## Reviewed
+
+| Source | What informed the curriculum |
+|---|---|
+| [MIT 6.5660 Computer Systems Security (2026)](https://css.csail.mit.edu/6.5660/2026/) and its [OCW edition](https://ocw.mit.edu/courses/6-5660-computer-systems-security-spring-2024) | Threat models, privilege separation, OS and language security, web and mobile security, and the build-then-break lab style behind our defensive takeaways. |
+| [Stanford CS155 Computer and Network Security (2026)](https://cs155.stanford.edu/syllabus.html) | Ordering from system security to web to network to special topics, including AI systems. Earlier editions cover control hijacking, sandboxing, crypto, HTTPS, DoS, and malware. |
+| OWASP Top 10:2025 (read via secondary summaries; see below) | Web chapter structure, including the two new categories and SSRF's merge into Broken Access Control. |
+| [OffSec PEN-200 syllabus](https://manage.offsec.com/app/uploads/2026/03/PEN-200_Syllabus.pdf) and [course page](https://www.offsec.com/pwk-oscp/) | Practical pacing: information gathering, web and client-side attacks, password attacks, AD, and reporting. |
+
+## Pending review (not yet cited as sources)
+
+OWASP Top 10:2025 and WSTG v4.2 primary pages, PTES, NIST SP 800-115, MITRE ATT&CK, CMU 18-487, Georgia Tech, Cambridge, ETH Zurich, SANS, and PNPT outlines. Each will move into the table above only after it has been read.
+
+## Chapter mapping
+
+| Chapter | Primary influences so far |
+|---|---|
+| Web I and II | OWASP Top 10:2025, MIT 6.5660 web security, Stanford CS155 web part |
+| Exploitation, Binary | MIT 6.5660 buffer overflow lab, Stanford CS155 control hijacking |
+| Network | Stanford CS155 network part |
+| AD, Password attacks, Pivoting, Reporting | OffSec PEN-200 syllabus |
+| Malware | Stanford CS155 malware and botnet lectures |
+
+The mapping will be completed per chapter and re-checked whenever a source changes.

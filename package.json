@@ -1,0 +1,31 @@
+{
+  "name": "pentesting-bible",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "check": "node scripts/check-chapters.mjs",
+    "test": "node --test tools/browser/encoders/encoders.test.js",
+    "new-chapter": "node scripts/new-chapter.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "^7.3.10",
+    "@astrojs/starlight": "^0.43.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "@fontsource-variable/schibsted-grotesk": "^5.3.0",
+    "astro": "^7.4.13",
+    "mermaid": "^12.3.0",
+    "sharp": "^0.35.5"
+  },
+  "devDependencies": {
+    "gray-matter": "^4.0.3"
+  }
+}

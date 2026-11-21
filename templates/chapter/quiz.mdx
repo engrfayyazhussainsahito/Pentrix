@@ -1,0 +1,14 @@
+---
+title: "Quiz"
+kind: quiz
+sidebar:
+  order: 900
+---
+import Quiz from '@components/Quiz.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+Score 70% or more to mark this quiz as passed.
+
+<Quiz questions={[
+  { q: 'Question text?', options: ['Wrong', 'Right', 'Wrong'], answer: 1, explain: 'Why the right answer is right.' },
+]} />
