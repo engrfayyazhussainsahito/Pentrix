@@ -1,4 +1,4 @@
-Course content (everything under /docs and /assets) is licensed under CC BY-SA 4.0.
+Course content (everything under src/content/docs and /assets) is licensed under CC BY-SA 4.0.
 Source code (everything else) is licensed under MIT, see LICENSE.
 
 Creative Commons Attribution-ShareAlike 4.0 International

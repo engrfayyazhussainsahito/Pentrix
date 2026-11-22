@@ -2,7 +2,7 @@
 
 A free, open-source penetration testing course from beginner to advanced. Static site (Astro Starlight) deployed to GitHub Pages. Heavy labs run locally in Docker.
 
-> **Legal:** practise only on systems you own or have written permission to test. See `docs/start-here/disclaimer.md`.
+> **Legal:** practise only on systems you own or have written permission to test. See `src/content/docs/start-here/disclaimer.md`.
 
 ## Run locally
 
@@ -26,7 +26,9 @@ The workflow sets the base path automatically: `/<repo>` for project sites, `/` 
 
 | Path | Contents |
 |---|---|
-| `docs/` | Course content (Markdown/MDX) |
+| `src/content/docs/` | Course content (Markdown/MDX). Starlight requires this location |
+| `docs/` | Project documentation for maintainers (architecture, decisions) |
+| `templates/` | Chapter skeleton used by `npm run new-chapter` |
 | `labs/` | Docker Compose lab environments |
 | `tools/` | Browser tool source and tool metadata |
 | `assets/` | Shared images and diagram sources |

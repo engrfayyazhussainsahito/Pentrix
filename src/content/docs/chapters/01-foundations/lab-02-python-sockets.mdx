@@ -1,0 +1,82 @@
+---
+title: "Lab 2: Python sockets"
+kind: lab
+difficulty: beginner
+minutes: 30
+sidebar:
+  order: 102
+---
+import LabMeta from '@components/LabMeta.astro';
+import LabScope from '@components/LabScope.astro';
+import Hint from '@components/Hint.astro';
+import Solution from '@components/Solution.astro';
+import Defensive from '@components/Defensive.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+<LabMeta env="none" />
+<LabScope />
+
+## Setup
+
+Files are in `labs/01-foundations/lab-02/` in the repository: `echo_server.py` (given) and `echo_client.py` (a starter with TODOs). You need Python 3. The server binds to `127.0.0.1` only.
+
+```bash
+cd labs/01-foundations/lab-02
+python3 echo_server.py        # leave this running in terminal A
+```
+
+## Objective
+
+Write a TCP client that sends a message to the echo server and prints the reply, then change the server so it answers differently.
+
+## Walkthrough
+
+1. Open `echo_client.py` and complete the three TODOs: create a socket, connect, send `b"hello from the client\n"`, receive and print the reply.
+2. Run it in terminal B: `python3 echo_client.py`. The server terminal prints the client address.
+3. **Extension 1.** Edit the server so it replies with the message uppercased instead of `echo:`. Hint: `data.upper()`.
+4. **Extension 2.** In terminal C run `ss -ltn` (Linux) or `netstat -an` (Windows) while the server is up and find port 9000. Then change `HOST` in the server to `"0.0.0.0"`, restart it, and compare the listening address.
+
+## Hints
+
+<Hint n={1}>`socket.socket(socket.AF_INET, socket.SOCK_STREAM)` creates a TCP socket.</Hint>
+<Hint n={2}>Network data is bytes. `sendall` takes bytes and `recv` returns bytes, so call `.decode()` before printing.</Hint>
+<Hint n={3}>Use a `with` block so the socket closes even if something fails.</Hint>
+
+## Solution
+
+<Solution>
+
+```python
+import socket
+
+HOST, PORT = "127.0.0.1", 9000
+
+with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+    s.connect((HOST, PORT))
+    s.sendall(b"hello from the client\n")
+    print(s.recv(1024).decode())
+```
+
+Expected client output:
+
+```text
+echo: hello from the client
+```
+
+The server prints `connection from ('127.0.0.1', <port>)`. For the extension, replace `b"echo: " + data` with `data.upper()`.
+
+In extension 2, `ss -ltn` shows `127.0.0.1:9000` while bound to loopback and `0.0.0.0:9000` after the change. The second form accepts connections from every network interface.
+
+</Solution>
+
+## Defensive takeaways
+
+<Defensive>
+
+- Bind services to loopback unless they must be reachable. `0.0.0.0` exposes them on every interface.
+- Every listening socket is attack surface. Inventory yours with `ss -ltnp`.
+- This server trusts whatever it receives and reads at most 1024 bytes once. Real servers must handle malformed, huge, and hostile input, which is the root of many vulnerabilities.
+
+</Defensive>
+
+<CompleteButton label="Mark lab complete" />

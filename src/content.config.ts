@@ -1,12 +1,13 @@
 import { defineCollection } from 'astro:content';
-import { glob } from 'astro/loaders';
+import { docsLoader } from '@astrojs/starlight/loaders';
 import { docsSchema } from '@astrojs/starlight/schema';
 import { z } from 'astro/zod';
 
-// Content lives in /docs (not src/content/docs). Files starting with "_" are ignored. Chapter skeletons live in /templates.
+// Starlight requires course content in src/content/docs. Files starting with "_" are ignored.
+// Chapter skeletons live in /templates (outside the collection).
 export const collections = {
   docs: defineCollection({
-    loader: glob({ base: './docs', pattern: '**/[^_]*.{md,mdx}' }),
+    loader: docsLoader(),
     schema: docsSchema({
       extend: z.object({
         chapterTitle: z.string().optional(),

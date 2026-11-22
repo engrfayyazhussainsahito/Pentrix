@@ -18,8 +18,8 @@ const repo = process.env.GITHUB_REPOSITORY || 'YOUR-USER/pentesting-bible';
 const progressJs = readFileSync(new URL('./src/scripts/progress.js', import.meta.url), 'utf8')
   .replaceAll('__BASE__', base === '/' ? '' : base);
 
-// One collapsible sidebar group per folder in docs/chapters, labelled by `chapterTitle` in its index.mdx.
-const chaptersDir = fileURLToPath(new URL('./docs/chapters/', import.meta.url));
+// One collapsible sidebar group per folder in src/content/docs/chapters, labelled by `chapterTitle` in its index.mdx.
+const chaptersDir = fileURLToPath(new URL('./src/content/docs/chapters/', import.meta.url));
 const chapterGroups = existsSync(chaptersDir)
   ? readdirSync(chaptersDir, { withFileTypes: true })
       .filter((d) => d.isDirectory() && !d.name.startsWith('_'))

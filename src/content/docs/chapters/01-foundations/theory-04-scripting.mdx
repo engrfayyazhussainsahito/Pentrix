@@ -1,0 +1,65 @@
+---
+title: "Theory 4: Scripting"
+description: "Why testers script, how Bash and Python complement each other, and how to script safely."
+kind: theory
+minutes: 30
+labs:
+  - lab-02-python-sockets
+  - lab-04-log-analysis-bash
+  - lab-05-tcp-connect-checker
+sidebar:
+  order: 14
+---
+import Diagram from '@components/Diagram.astro';
+
+Tools cover the common cases. Scripts cover the rest: parsing odd output, automating a repetitive check, or probing a custom protocol.
+
+## Bash and Python
+
+| Use Bash when | Use Python when |
+|---|---|
+| Chaining existing tools with pipes | You need loops, data structures, or error handling |
+| Quick log slicing (`grep`, `awk`, `sort`) | You speak a protocol over sockets or HTTP |
+| One-off automation | Anything you will reuse or share |
+
+<Diagram caption="Typical text-processing pipeline." code={`flowchart LR
+  A[access.log] --> B[grep: filter lines]
+  B --> C[awk: pick a field]
+  C --> D[sort]
+  D --> E[uniq -c: count]
+  E --> F[sort -rn: rank]`} />
+
+## Sockets in Python
+
+A socket is the programming interface to TCP or UDP. A client creates one, connects, sends bytes, and reads bytes back.
+
+```python
+import socket
+
+with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+    s.connect(("127.0.0.1", 9000))
+    s.sendall(b"hello\n")
+    print(s.recv(1024).decode())
+```
+
+Network data is **bytes**, not text. You encode and decode explicitly. A server calls `bind`, `listen`, and `accept`.
+
+## Scripting safely
+
+Offensive scripts have a failure mode defensive ones do not: they can touch things they should not. Build these in from the start:
+
+- **A scope guard.** Refuse targets outside an allowed list. Lab 5 does this.
+- **Timeouts.** A hung connection should not hang your tool or flood a target.
+- **Rate limits.** Be gentle, especially on fragile services.
+- **Logging.** Record what you ran and when. It protects you and feeds your report.
+- **No secrets in scripts.** Read credentials from the environment, never from source.
+
+## Defender's view
+
+Attackers script constantly, so defenders see the signature: bursts of identical requests, regular timing, one source touching many ports. Rate limiting and alerting on those patterns catches a lot.
+
+## Practice this
+
+- [Lab 2: Python sockets](/chapters/01-foundations/lab-02-python-sockets/) writes a client and a server.
+- [Lab 4: Log analysis with Bash](/chapters/01-foundations/lab-04-log-analysis-bash/) builds pipelines.
+- [Lab 5: TCP connect checker](/chapters/01-foundations/lab-05-tcp-connect-checker/) combines sockets with a scope guard.

@@ -1,0 +1,33 @@
+---
+title: Tools Hub
+description: Client-side browser tools and guides for installable pentesting tools.
+---
+import { LinkCard, CardGrid } from '@astrojs/starlight/components';
+
+Two kinds of tools live here.
+
+## Browser tools
+
+These run entirely in your browser. There is no server, no upload, and no tracking, so you can host them yourself on GitHub Pages, Netlify, or Cloudflare Pages. Source lives in `tools/browser/` in the repository (MIT).
+
+<CardGrid>
+  <LinkCard title="Encoders and decoders" description="Base64, Base64url, URL, hex, HTML entities." href="/tools-hub/encoders/" />
+  <LinkCard title="Hash generator and identifier" description="MD5 and SHA digests, plus a hash-format guesser." href="/tools-hub/hash-tool/" />
+  <LinkCard title="Subnet calculator" description="Network, broadcast, masks, and host ranges for IPv4 CIDR." href="/tools-hub/subnet-calculator/" />
+</CardGrid>
+
+More are planned: JWT decoder, AES/RSA and classical cipher playgrounds, a recipe builder, regex tester, CVSS calculator, password strength checker, and header analyzer. Each ships with the chapter that teaches it.
+
+## Installable tools
+
+Every page lists the **license** (some tools, like Burp Suite, are not open source), a source link, install steps, and a cheat sheet. Available now, from Chapter 1:
+
+<CardGrid>
+  <LinkCard title="tcpdump" description="Command-line packet capture. BSD-3-Clause." href="/tools-hub/tcpdump/" />
+  <LinkCard title="Wireshark" description="Graphical packet analyzer. GPL-2.0-or-later." href="/tools-hub/wireshark/" />
+  <LinkCard title="curl" description="HTTP from the command line. curl license." href="/tools-hub/curl/" />
+  <LinkCard title="OpenSSL" description="Hashing, encryption, and certificates. Apache-2.0." href="/tools-hub/openssl/" />
+  <LinkCard title="PowerShell" description="Object-oriented shell. MIT." href="/tools-hub/powershell/" />
+</CardGrid>
+
+Nmap, Burp Suite, Metasploit, Hashcat, John the Ripper, Ghidra and others get their pages when their chapter is written.

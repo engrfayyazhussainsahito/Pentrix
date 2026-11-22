@@ -1,0 +1,85 @@
+---
+title: "Lab 8: PowerShell and Windows internals"
+kind: lab
+difficulty: intermediate
+minutes: 50
+sidebar:
+  order: 108
+---
+import LabMeta from '@components/LabMeta.astro';
+import LabScope from '@components/LabScope.astro';
+import Hint from '@components/Hint.astro';
+import Solution from '@components/Solution.astro';
+import Defensive from '@components/Defensive.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+<LabMeta env="docker" compose="labs/01-foundations/lab-08/docker-compose.yml" targets={[{ name: 'TryHackMe', url: 'https://tryhackme.com' }, { name: 'HackTheBox', url: 'https://www.hackthebox.com' }]} />
+<LabScope />
+
+## Setup
+
+There is no way to run Windows itself in a Linux Docker lab, so this lab has two paths:
+
+- **Path A (recommended): your own Windows machine.** Open PowerShell. Every command below is **read-only**. Use a machine you own and an account you normally use. Some commands need an elevated prompt and say so.
+- **Path B: PowerShell in a container**, for the object-pipeline exercises only (steps 1 to 3). The Windows-specific steps need Windows. Platforms such as TryHackMe and HackTheBox offer legal Windows practice machines for those.
+
+```bash
+cd labs/01-foundations/lab-08
+docker compose run --rm pwsh        # Path B only
+```
+
+If the image tag in the compose file has been retired, choose another PowerShell LTS tag from the Microsoft Artifact Registry and set `PWSH_IMAGE`.
+
+## Objective
+
+Use the PowerShell object pipeline to answer questions about processes, services, users, permissions, and startup entries, and connect each answer to a security concept.
+
+## Walkthrough
+
+1. **Discover.** `Get-Command *process*` then `Get-Help Get-Process -Examples`.
+2. **Inspect an object.** `Get-Process | Get-Member` shows the properties a process object has.
+3. **Filter and select.** `Get-Process | Where-Object WorkingSet -gt 100MB | Sort-Object WorkingSet -Descending | Select-Object Name, Id, WorkingSet -First 5`
+
+   Windows only from here:
+4. **Your identity.** `whoami /all`. Find your SID, your groups, and your privileges.
+5. **Local accounts and administrators.** `Get-LocalUser` then `Get-LocalGroupMember Administrators`. Is every member expected?
+6. **Services.** `Get-Service | Where-Object Status -eq Running | Measure-Object`, then `Get-CimInstance Win32_Service | Select-Object Name, StartName, PathName -First 10`. Which services run as `LocalSystem`?
+7. **Permissions.** `icacls C:\Windows\System32\drivers\etc\hosts`. Read the entries: who has which rights?
+8. **Startup entries.** `Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'` and the same for `HKCU:`. List what launches at logon.
+9. **Logons (elevated prompt).** `Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4624} -MaxEvents 5`
+10. **Answer:** If you were hunting for persistence on this machine, which of these queries would you run first, and why?
+
+## Hints
+
+<Hint n={1}>`Where-Object WorkingSet -gt 100MB` works because the process object has a `WorkingSet` property you found with `Get-Member`.</Hint>
+<Hint n={2}>`StartName` is the account a service runs as. `LocalSystem` is the most powerful local account.</Hint>
+<Hint n={3}>In `icacls` output, `(F)` is full control, `(M)` modify, `(RX)` read and execute, `(I)` inherited.</Hint>
+
+## Solution
+
+<Solution>
+
+Exact output depends on your machine, so check the reasoning rather than the numbers:
+
+- **Step 2:** a process object has properties such as `Name`, `Id`, `CPU`, and `WorkingSet`. Because they are properties, you filter and sort by them directly without parsing text.
+- **Step 4:** `whoami /all` lists your user SID, the groups in your token (Users, and Administrators on an elevated prompt), and your privileges. That token is exactly what the access check from the theory page compares against ACLs.
+- **Step 5:** you should recognise every account in Administrators. An unexpected member is a finding.
+- **Step 6:** services running as `LocalSystem` have full power over the machine, so a writable service binary or a vulnerable service of that kind is a privilege escalation route (Chapter 9).
+- **Step 7:** on a default system, only administrators, SYSTEM, and a trusted installer entry have write access to the `hosts` file, while ordinary users can only read it. If standard users could write it, they could redirect hostnames.
+- **Step 8:** anything listed under `Run` starts at logon. Unknown entries deserve investigation, because this is a classic persistence location.
+- **Step 10:** a sensible answer is the `Run` keys (step 8) together with services and their `PathName` values (step 6), then the logon events (step 9) to see when and from where accounts were used.
+
+</Solution>
+
+## Defensive takeaways
+
+<Defensive>
+
+- Keep the Administrators group small and reviewed. Use standard accounts for daily work.
+- Audit services that run as SYSTEM and the ACLs on their binaries and folders.
+- Monitor the `Run` keys and other autostart locations, and collect Security events such as 4624 and 4625 centrally.
+- Learn PowerShell as a defender: attackers rely on it precisely because it is already on every Windows machine.
+
+</Defensive>
+
+<CompleteButton label="Mark lab complete" />

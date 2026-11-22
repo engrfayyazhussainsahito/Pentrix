@@ -10,7 +10,7 @@
     "preview": "astro preview",
     "astro": "astro",
     "check": "node scripts/check-chapters.mjs",
-    "test": "node --test tools/browser/encoders/encoders.test.js",
+    "test": "node --test tools/browser/encoders/encoders.test.js tools/browser/hash/hash.test.js tools/browser/subnet/subnet.test.js",
     "new-chapter": "node scripts/new-chapter.mjs"
   },
   "engines": {

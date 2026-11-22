@@ -1,12 +1,12 @@
 # Contributing
 
-Thank you for helping. Read `docs/contributing/chapter-template.mdx` first.
+Thank you for helping. Read `src/content/docs/contributing/chapter-template.mdx` first.
 
 ## Ground rules
 
 - **Legal targets only.** Labs use local containers or platforms that invite testing.
 - **No weaponized malware, no real credentials or victim data, no payload generators for real-world use.**
-- **Cite real sources.** Add anything you rely on to `docs/reference/sources.md` only after reading it.
+- **Cite real sources.** Add anything you rely on to `src/content/docs/reference/sources.md` only after reading it.
 - **Pin versions.** Pin container image tags and npm dependencies; bind lab ports to `127.0.0.1`.
 - **Every theory page needs a lab.** `npm run check` enforces this.
 

@@ -1,0 +1,24 @@
+---
+title: Hash generator and identifier
+description: Generate MD5/SHA digests and guess the type of an unknown hash, in your browser.
+kind: tool
+---
+import HashTool from '@components/tools/HashTool.astro';
+
+| | |
+|---|---|
+| **License** | MIT |
+| **Source** | `tools/browser/hash/` in this repository |
+| **Live demo** | Right below |
+| **Used in** | Chapter 1 labs 6 and 7, later password chapters |
+
+<HashTool />
+
+## What it does
+
+Hashes text with MD5, SHA-1, SHA-256, SHA-384, and SHA-512, and suggests what an unknown hash string might be from its format and length. MD5 and SHA-1 are included for learning and for recognising legacy formats. Do not use them to protect anything.
+
+## Examples
+
+- `hello` as MD5 is `5d41402abc4b2a76b9719d911017c592`. Paste it into Identify and you will see MD5, NTLM, and MD4 as candidates, because all three are 32 hex characters.
+- A string starting with `$2b$12$` is identified as bcrypt, a password-hashing function with a built-in salt and cost.

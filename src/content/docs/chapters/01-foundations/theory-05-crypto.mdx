@@ -1,0 +1,60 @@
+---
+title: "Theory 5: Cryptography basics"
+description: "Encoding, hashing, and encryption; salts; symmetric and asymmetric crypto."
+kind: theory
+minutes: 45
+labs:
+  - lab-06-hashing-and-salting
+  - lab-07-encoding-vs-encryption
+sidebar:
+  order: 15
+---
+import Diagram from '@components/Diagram.astro';
+
+Three different things get confused constantly. Telling them apart is one of the most useful skills in this course.
+
+| | Purpose | Reversible? | Needs a key? | Examples |
+|---|---|---|---|---|
+| **Encoding** | Represent data in another format | Yes, by anyone | No | Base64, hex, URL encoding |
+| **Hashing** | Fixed-size fingerprint | No (by design) | No | SHA-256, bcrypt, Argon2 |
+| **Encryption** | Keep data secret | Yes, with the key | Yes | AES, RSA, ChaCha20 |
+
+Base64 is not protection. If you find a "secret" that is only Base64, it is plaintext with extra steps. Use the [Encoders tool](/tools-hub/encoders/) to see this.
+
+## Hash functions
+
+A good cryptographic hash is deterministic, fast to compute, infeasible to reverse, and tiny input changes scramble the output (the avalanche effect). Collision resistance means finding two inputs with the same hash is infeasible. MD5 and SHA-1 have known practical collision attacks, so they must not be used for signatures or integrity against attackers, though you will still meet them everywhere. Try the [Hash tool](/tools-hub/hash-tool/).
+
+## Storing passwords
+
+Fast hashes are the wrong tool for passwords, because speed helps the attacker who guesses billions of candidates per second. Two defenses:
+
+- **Salt**: a random value stored with each hash and mixed into it. Identical passwords then hash differently, and precomputed tables become useless.
+- **Slow, memory-hard hashing**: bcrypt, scrypt, or Argon2id make each guess expensive. OWASP's Password Storage Cheat Sheet recommends Argon2id.
+
+<Diagram caption="Verifying a password against a salted, slow hash." code={`flowchart LR
+  A[Login attempt] --> B[Look up salt and stored hash]
+  B --> C[Hash attempt with salt using Argon2id]
+  C --> D{Equal to stored hash?}
+  D -- yes --> E[Accept]
+  D -- no --> F[Reject]`} />
+
+Salting does not save a weak password. It only stops attackers from cracking everyone at once. Lab 6 shows both facts.
+
+## Symmetric and asymmetric encryption
+
+**Symmetric** encryption (AES) uses one shared key. It is fast and used for bulk data. **Asymmetric** encryption (RSA, elliptic curves) uses a public/private key pair: anyone can encrypt or verify with the public key, only the private key holder can decrypt or sign. It is slower, so protocols use it to agree on a symmetric key. That is the core idea of TLS.
+
+Passphrase-based encryption, like `openssl enc`, derives a key from the passphrase with a function such as PBKDF2, so a weak passphrase still means weak encryption.
+
+## Common mistakes to look for
+
+- Home-made crypto, or "encrypting" with Base64 or XOR.
+- Fast unsalted hashes (MD5, SHA-1, plain SHA-256) for passwords.
+- Hard-coded keys in source code or mobile apps.
+- ECB mode, reused nonces, and missing integrity checks.
+
+## Practice this
+
+- [Lab 6: Hashing and salting](/chapters/01-foundations/lab-06-hashing-and-salting/) cracks fictional accounts and shows what survives.
+- [Lab 7: Encoding vs encryption](/chapters/01-foundations/lab-07-encoding-vs-encryption/) peels encoding layers and decrypts a file.

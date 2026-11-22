@@ -1,0 +1,29 @@
+<div class="pb-tool" data-subnet>
+  <label for="s-in"><strong>IPv4 address with prefix</strong></label>
+  <input id="s-in" type="text" value="192.168.1.10/24" spellcheck="false" autocomplete="off" style="width:100%;font-family:var(--sl-font-mono);padding:0.5rem" />
+  <p role="alert" data-err hidden></p>
+  <table><tbody data-rows></tbody></table>
+  <p><small>Runs entirely in your browser.</small></p>
+</div>
+<script>
+  import { calc } from '../../../tools/browser/subnet/subnet.js';
+  const root = document.querySelector<HTMLElement>('[data-subnet]');
+  if (root) {
+    const input = root.querySelector<HTMLInputElement>('#s-in')!;
+    const err = root.querySelector<HTMLElement>('[data-err]')!;
+    const rows = root.querySelector<HTMLElement>('[data-rows]')!;
+    const labels: [string, string][] = [['network','Network'],['broadcast','Broadcast'],['netmask','Netmask'],['wildcard','Wildcard'],
+      ['firstHost','First host'],['lastHost','Last host'],['usableHosts','Usable hosts'],['totalAddresses','Total addresses'],['range','Range type']];
+    const update = () => {
+      try {
+        const r = calc(input.value) as Record<string, string | number>;
+        err.hidden = true; rows.replaceChildren();
+        for (const [k, l] of labels) {
+          const tr = document.createElement('tr'), th = document.createElement('th'), td = document.createElement('td');
+          th.textContent = l; td.textContent = String(r[k]); tr.append(th, td); rows.append(tr);
+        }
+      } catch (e) { rows.replaceChildren(); err.textContent = (e as Error).message; err.hidden = false; }
+    };
+    input.addEventListener('input', update); update();
+  }
+</script>

@@ -1,0 +1,60 @@
+---
+title: "Overview"
+chapterTitle: "1. Foundations"
+description: "Networking, Linux, Windows, scripting, and cryptography basics: the vocabulary every later chapter assumes."
+kind: overview
+sidebar:
+  order: 0
+---
+import ToolsUsed from '@components/ToolsUsed.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+Every attack in this course is a misuse of something that is supposed to work: a protocol, a permission, a service, a hash. This chapter teaches how those things work, so later chapters can show how they break. Plan for roughly 10 to 14 hours including labs.
+
+## Learning objectives
+
+By the end of this chapter you will be able to:
+
+- Explain the TCP/IP layers, the TCP three-way handshake, DNS resolution, and the structure of an HTTP exchange, and recognise each in a packet capture.
+- Calculate network ranges from CIDR notation and say whether an address is inside a scope.
+- Read and change Linux file permissions, and spot dangerous ones (world-writable files, SUID binaries, loose sudo rules).
+- Describe Windows accounts, SIDs, ACLs, services, and the registry, and query them with PowerShell.
+- Write small Python and Bash tools that talk to a service and process logs, with scope checks built in.
+- Distinguish encoding, hashing, and encryption, and explain why unsalted fast hashes are a poor way to store passwords.
+
+## Prerequisites
+
+- Comfort using a computer and a terminal. No security knowledge is needed.
+- [Chapter 0 material](/start-here/disclaimer/) read: the legal disclaimer and [lab setup](/start-here/lab-setup/).
+- Docker with Compose for labs 1, 3, and 8, and Python 3 for the scripting labs.
+
+## Concept to lab map
+
+Every theory page links to the labs that practise it. This table is enforced by the build.
+
+| Concept (theory page) | Practise it in |
+|---|---|
+| [Networking](/chapters/01-foundations/theory-01-networking/) | [Lab 1: Packets and the handshake](/chapters/01-foundations/lab-01-packets-handshake/), [Lab 5: TCP connect checker](/chapters/01-foundations/lab-05-tcp-connect-checker/) |
+| [Linux](/chapters/01-foundations/theory-02-linux/) | [Lab 3: Linux permissions](/chapters/01-foundations/lab-03-linux-permissions/), [Lab 4: Log analysis with Bash](/chapters/01-foundations/lab-04-log-analysis-bash/) |
+| [Windows](/chapters/01-foundations/theory-03-windows/) | [Lab 8: PowerShell and Windows internals](/chapters/01-foundations/lab-08-powershell-windows/) |
+| [Scripting](/chapters/01-foundations/theory-04-scripting/) | [Lab 2: Python sockets](/chapters/01-foundations/lab-02-python-sockets/), Lab 4, Lab 5 |
+| [Cryptography basics](/chapters/01-foundations/theory-05-crypto/) | [Lab 6: Hashing and salting](/chapters/01-foundations/lab-06-hashing-and-salting/), [Lab 7: Encoding vs encryption](/chapters/01-foundations/lab-07-encoding-vs-encryption/) |
+
+## Tools used
+
+<ToolsUsed tools={[
+  { name: 'Hash generator and identifier', slug: 'hash-tool', license: 'MIT' },
+  { name: 'Subnet calculator', slug: 'subnet-calculator', license: 'MIT' },
+  { name: 'Encoders and decoders', slug: 'encoders', license: 'MIT' },
+  { name: 'tcpdump', slug: 'tcpdump', license: 'BSD-3-Clause' },
+  { name: 'Wireshark', slug: 'wireshark', license: 'GPL-2.0-or-later' },
+  { name: 'curl', slug: 'curl', license: 'curl license' },
+  { name: 'OpenSSL', slug: 'openssl', license: 'Apache-2.0' },
+  { name: 'PowerShell', slug: 'powershell', license: 'MIT' },
+]} />
+
+## Lab environment
+
+All files live in `labs/01-foundations/`, one folder per lab. Labs 1, 3, and 8 use Docker Compose (ports bound to `127.0.0.1`, internal networks where possible). Labs 2, 4, 5, 6, and 7 are Python and shell exercises that run on your own machine and generate fictional data. Legal external practice: [OverTheWire Bandit](https://overthewire.org/wargames/bandit/) for Linux, [TryHackMe](https://tryhackme.com) for Windows fundamentals, and the [Wireshark sample captures](https://wiki.wireshark.org/SampleCaptures) for packet reading.
+
+<CompleteButton label="Mark chapter complete" />

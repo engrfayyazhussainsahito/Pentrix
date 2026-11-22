@@ -1,0 +1,110 @@
+---
+title: "Lab 5: TCP connect checker"
+kind: lab
+difficulty: intermediate
+minutes: 45
+sidebar:
+  order: 105
+---
+import LabMeta from '@components/LabMeta.astro';
+import LabScope from '@components/LabScope.astro';
+import Hint from '@components/Hint.astro';
+import Solution from '@components/Solution.astro';
+import Defensive from '@components/Defensive.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+<LabMeta env="none" />
+<LabScope />
+
+## Setup
+
+Files are in `labs/01-foundations/lab-05/`: `target_server.py` opens fake services on loopback, and `tcp_check_starter.py` is your starter. Nothing leaves your machine.
+
+```bash
+cd labs/01-foundations/lab-05
+python3 target_server.py        # terminal A: opens 9001, 9003 and 9005; 9002 and 9004 stay closed
+```
+
+## Objective
+
+Write a tool that reports which TCP ports in a range accept connections and shows any banner, and that **refuses to run against anything except loopback**.
+
+## Walkthrough
+
+1. Implement `check(host, port)`: try `socket.create_connection((host, port), timeout)`. If it connects, try to read a banner (catch `socket.timeout`) and return `(True, banner)`. If it raises `OSError`, return `(False, "")`.
+2. Parse arguments like `127.0.0.1 9001-9005` into a port range.
+3. Add the **scope guard**: resolve the host with `socket.gethostbyname`, build an `ipaddress.ip_address`, and exit with an error unless `.is_loopback` is true.
+4. Print one line per port. Run: `python3 tcp_check.py 127.0.0.1 9001-9005`
+5. Test the guard: `python3 tcp_check.py 8.8.8.8 53-53` must refuse and exit non-zero without sending any packet.
+6. **Extension.** Compare with the real thing: `nc -zv 127.0.0.1 9001-9005` if netcat is installed.
+
+## Hints
+
+<Hint n={1}>A refused connection raises `ConnectionRefusedError`, a subclass of `OSError`.</Hint>
+<Hint n={2}>A port that accepts but sends nothing will make `recv` time out. That is still an open port.</Hint>
+<Hint n={3}>`ipaddress.ip_address("127.0.0.1").is_loopback` is `True`.</Hint>
+
+## Solution
+
+<Solution>
+
+```python
+"""Usage: python3 tcp_check.py 127.0.0.1 9001-9005"""
+import ipaddress
+import socket
+import sys
+
+
+def check(host, port, timeout=0.5):
+    try:
+        with socket.create_connection((host, port), timeout=timeout) as s:
+            s.settimeout(timeout)
+            try:
+                banner = s.recv(64).decode(errors="replace").strip()
+            except socket.timeout:
+                banner = ""
+            return True, banner
+    except OSError:
+        return False, ""
+
+
+def main():
+    host, spec = sys.argv[1], sys.argv[2]
+    ip = ipaddress.ip_address(socket.gethostbyname(host))
+    if not ip.is_loopback:
+        sys.exit(f"Refusing {host} ({ip}): this tool only checks loopback. Scope matters.")
+    lo, _, hi = spec.partition("-")
+    for port in range(int(lo), int(hi or lo) + 1):
+        ok, banner = check(host, port)
+        print(f"{port:>5}/tcp {'open  ' if ok else 'closed'} {banner}")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+Output:
+
+```text
+ 9001/tcp open   SSH-2.0-LabServer_1.0
+ 9002/tcp closed
+ 9003/tcp open   220 lab ftp ready
+ 9004/tcp closed
+ 9005/tcp open
+```
+
+Port 9005 is open but silent, so you only know the port is open, not what runs there. The scope guard refuses `8.8.8.8` with a message and exit code 1. Chapter 3 uses real scanners and builds on this idea.
+
+</Solution>
+
+## Defensive takeaways
+
+<Defensive>
+
+- A full connect scan completes the handshake, so services log every probe. One source touching many ports in seconds is easy to detect.
+- Banners such as `SSH-2.0-LabServer_1.0` identify software and version. Remove or generalise them where you can.
+- The scope guard is a professional habit: build the boundary into the tool so a typo cannot cross it.
+
+</Defensive>
+
+<CompleteButton label="Mark lab complete" />

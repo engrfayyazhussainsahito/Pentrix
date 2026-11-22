@@ -1,0 +1,10 @@
+# Chapter 1, Lab 1: one tiny web server to capture traffic against. Reachable from this machine only.
+name: pb-ch01-lab01
+services:
+  web:
+    image: nginx:1.27.5-alpine
+    ports:
+      - "127.0.0.1:8081:80"
+    volumes:
+      - ./index.html:/usr/share/nginx/html/index.html:ro
+    restart: "no"

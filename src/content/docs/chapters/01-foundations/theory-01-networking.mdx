@@ -1,0 +1,81 @@
+---
+title: "Theory 1: Networking"
+description: "Layers, addressing, TCP, DNS, and HTTP, from an attacker's and a defender's view."
+kind: theory
+minutes: 40
+labs:
+  - lab-01-packets-handshake
+  - lab-05-tcp-connect-checker
+sidebar:
+  order: 11
+---
+import Diagram from '@components/Diagram.astro';
+
+Penetration testing is mostly talking to services over a network and noticing when they answer in ways their owners did not intend. You cannot do that without knowing what a normal conversation looks like.
+
+## Layers
+
+The practical model is the four-layer TCP/IP stack. The seven-layer OSI model is useful vocabulary ("layer 2 attack", "layer 7 firewall").
+
+| TCP/IP layer | OSI layers | Examples | Typical attack surface |
+|---|---|---|---|
+| Application | 5-7 | HTTP, DNS, SSH, SMB | Logic bugs, weak auth, injection |
+| Transport | 4 | TCP, UDP (ports) | Port scanning, SYN floods |
+| Internet | 3 | IP, ICMP | Spoofing, routing abuse |
+| Link | 1-2 | Ethernet, Wi-Fi, ARP | ARP spoofing, sniffing |
+
+## Addresses, subnets, and scope
+
+An IPv4 address is 32 bits. CIDR notation such as `10.20.0.0/22` says the first 22 bits are the network and the rest identify hosts, so that block holds 1024 addresses. Use the [Subnet calculator](/tools-hub/subnet-calculator/) to check any range. Three ranges are private and never routed on the internet (RFC 1918): `10.0.0.0/8`, `172.16.0.0/12`, and `192.168.0.0/16`. `127.0.0.0/8` is loopback, which is why labs bind to `127.0.0.1`.
+
+Scope documents are written in ranges. Being off by one bit means testing a system you were not authorized to touch.
+
+## Ports and TCP
+
+An IP address finds a host and a port finds a service on it: 22 SSH, 53 DNS, 80 HTTP, 443 HTTPS, 445 SMB, 3389 RDP. TCP gives a reliable stream, set up with a three-way handshake.
+
+<Diagram caption="TCP three-way handshake followed by an HTTP request." code={`sequenceDiagram
+  participant C as Client
+  participant S as Server
+  C->>S: SYN
+  S->>C: SYN, ACK
+  C->>S: ACK
+  C->>S: HTTP GET /
+  S->>C: HTTP 200 + body
+  C->>S: FIN
+  S->>C: FIN, ACK`} />
+
+A closed port answers a SYN with RST. An open port answers SYN-ACK. A filtered port (firewall) usually answers nothing. That difference is the entire basis of port scanning, which you build a small version of in Lab 5.
+
+UDP has no handshake and no delivery guarantee, which makes it fast, simple, and easy to spoof. DNS mostly uses it.
+
+## DNS
+
+DNS turns names into addresses. Your machine asks a recursive resolver, which walks from the root servers to the authoritative server for the domain. Records you will meet: `A`/`AAAA` (addresses), `CNAME` (alias), `MX` (mail), `TXT` (free text, used for SPF and verification). Chapter 2 uses DNS heavily for reconnaissance.
+
+## HTTP
+
+HTTP is text on top of TCP. A request has a method, path, headers, and optional body. A response has a status code, headers, and a body.
+
+```text
+GET / HTTP/1.1
+Host: 127.0.0.1:8081
+User-Agent: curl/8.5.0
+
+HTTP/1.1 200 OK
+Server: nginx/1.27.5
+Content-Type: text/html
+```
+
+Headers leak information (`Server:`) and control security features (cookies, caching, content security policy). `curl -v` shows all of it.
+
+## Defender's view
+
+- Anything sent without TLS can be read by anyone on the path.
+- Every open port is attack surface. Close what you do not need.
+- Version banners help attackers pick exploits. Hiding them is a small speed bump, not a defense.
+
+## Practice this
+
+- [Lab 1: Packets and the handshake](/chapters/01-foundations/lab-01-packets-handshake/) captures a real handshake and HTTP exchange.
+- [Lab 5: TCP connect checker](/chapters/01-foundations/lab-05-tcp-connect-checker/) builds the open/closed logic yourself.

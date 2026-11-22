@@ -1,0 +1,24 @@
+---
+title: Subnet calculator
+description: Work out network, broadcast, mask, and host range for any IPv4 CIDR block.
+kind: tool
+---
+import SubnetTool from '@components/tools/SubnetTool.astro';
+
+| | |
+|---|---|
+| **License** | MIT |
+| **Source** | `tools/browser/subnet/` in this repository |
+| **Live demo** | Right below |
+| **Used in** | Chapter 1 networking theory, Chapter 3 scanning |
+
+<SubnetTool />
+
+## Why pentesters need it
+
+Scope documents give ranges like `10.20.0.0/22`. Knowing exactly which addresses that includes keeps you inside your authorization and tells you how long a scan will take.
+
+## Examples
+
+- `192.168.1.10/24` has network `192.168.1.0`, broadcast `192.168.1.255`, and 254 usable hosts.
+- `/31` links have 2 usable addresses and no broadcast (RFC 3021). `/32` is a single host.

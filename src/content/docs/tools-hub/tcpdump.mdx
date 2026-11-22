@@ -1,0 +1,37 @@
+---
+title: tcpdump
+description: Command-line packet capture for Linux and macOS.
+kind: tool
+---
+
+| | |
+|---|---|
+| **License** | BSD-3-Clause |
+| **Source** | [github.com/the-tcpdump-group/tcpdump](https://github.com/the-tcpdump-group/tcpdump) |
+| **Live demo** | None (installable tool) |
+| **Used in** | Chapter 1 lab 1 |
+
+## What it does
+
+Captures and prints packets from a network interface using BPF filter expressions. Fast, scriptable, and available over SSH where Wireshark is not.
+
+## Install
+
+```bash
+sudo apt install tcpdump      # Debian, Ubuntu, Kali
+brew install tcpdump          # macOS (a version ships with the OS too)
+```
+
+## Cheat sheet
+
+| Goal | Command |
+|---|---|
+| List interfaces | `tcpdump -D` |
+| Capture on loopback, one port | `sudo tcpdump -i lo -n port 8081` |
+| Do not resolve names | `-n` (add `-nn` to skip port names too) |
+| Show packet contents as ASCII | `-A` |
+| Save to a file | `sudo tcpdump -i lo -w capture.pcap` |
+| Read a file | `tcpdump -r capture.pcap -n` |
+| Only SYN packets | `'tcp[tcpflags] & tcp-syn != 0'` |
+
+Capturing needs root (or the `CAP_NET_RAW` capability). Capture only traffic on networks you own or are authorized to monitor.

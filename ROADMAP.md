@@ -18,7 +18,7 @@ Legend: Done / In progress / Planned. Each chapter targets 7+ labs. Lab status "
 | # | Chapter | Theory | Labs | Quiz | Tools |
 |---|---|---|---|---|---|
 | 0 | Legal, ethics, lab safety | Planned | 0/7 | Planned | n/a |
-| 1 | Foundations | Next | 0/7 | Planned | Planned |
+| 1 | Foundations | Done (5 pages) | 8/8 written; 5 verified by running, 3 untested (1, 3, 8) | Done (10 questions) | Done (8 tools) |
 | 2 | Recon and OSINT | Planned | 0/7 | Planned | Planned |
 | 3 | Scanning and enumeration | Planned | 0/7 | Planned | Planned |
 | 4 | Web I (OWASP Top 10:2025) | Planned | 0/7 | Planned | Planned |
@@ -45,5 +45,28 @@ Legend: Done / In progress / Planned. Each chapter targets 7+ labs. Lab status "
 | Tool | Type | Status |
 |---|---|---|
 | Encoders and decoders | Browser | Done |
-| Hash identifier/generator, JWT decoder, cipher playgrounds, recipe builder, subnet calculator, regex tester, CVSS calculator, password strength, header analyzer | Browser | Planned |
+| Hash generator and identifier | Browser | Done |
+| Subnet calculator | Browser | Done |
+| tcpdump, Wireshark, curl, OpenSSL, PowerShell | Guide | Done |
+| JWT decoder, cipher playgrounds, recipe builder, regex tester, CVSS calculator, password strength, header analyzer | Browser | Planned |
 | Nmap, Burp, Wireshark, Metasploit, Hashcat, John, Ghidra and others | Guide | Planned (with their chapters) |
+
+## Decisions
+
+- Course content lives in `src/content/docs/`, not `/docs`: Starlight hard-codes that path for sidebar generation, edit links, and last-updated dates (a `/docs` root was tried and produced empty sidebar groups). `/docs` holds maintainer documentation.
+- JWT decoder moved from Chapter 1 to Chapter 5, where JWTs are taught.
+
+## Lab verification log (Chapter 1)
+
+| Lab | Status |
+|---|---|
+| 2 Python sockets | Verified: server and client run, reply matches |
+| 4 Log analysis | Verified: every number in the solution comes from running the commands |
+| 5 TCP checker | Verified: open/closed/banner output and scope guard exit code |
+| 6 Hashing and salting | Verified: cracked and surviving accounts match the solution |
+| 7 Encoding vs encryption | Verified: layers decode and the file decrypts with OpenSSL 3.0.13 (a bug in the first draft was found and fixed this way) |
+| 3 Linux permissions | setup.sh executed and permissions confirmed as each user; Dockerfile and sudo rule untested (no Docker or sudo in the build sandbox) |
+| 1 Packets and handshake | Untested: needs Docker and root packet capture; flag format is illustrative |
+| 8 PowerShell and Windows | Untested: needs PowerShell and Windows; image tag unverified |
+
+Browser tools: 14 unit tests pass (`npm test`).

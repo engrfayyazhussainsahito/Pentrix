@@ -1,0 +1,94 @@
+---
+title: "Lab 6: Hashing and salting"
+kind: lab
+difficulty: intermediate
+minutes: 45
+sidebar:
+  order: 106
+---
+import LabMeta from '@components/LabMeta.astro';
+import LabScope from '@components/LabScope.astro';
+import Hint from '@components/Hint.astro';
+import Solution from '@components/Solution.astro';
+import Defensive from '@components/Defensive.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+<LabMeta env="none" />
+<LabScope />
+
+## Setup
+
+Files are in `labs/01-foundations/lab-06/`. The script creates `users.csv` for six **fictional** accounts, each with an unsalted MD5 hash and a salted SHA-256 hash. `wordlist.txt` is a short list of common passwords.
+
+```bash
+cd labs/01-foundations/lab-06
+python3 hash_lab.py
+head -3 users.csv
+```
+
+## Objective
+
+Recover the passwords that a simple dictionary attack can find, and explain what salting changes and what it does not.
+
+## Walkthrough
+
+1. **Warm up.** Hash `sunshine` in the [Hash tool](/tools-hub/hash-tool/) (or run `printf 'sunshine' | openssl dgst -md5`). Compare with alice's `md5_unsalted` value. Then hash `Sunshine` with a capital S and compare how different the result is.
+2. **Identify.** Paste a value from the `md5_unsalted` column into the tool's Identify box. What types does it suggest, and why more than one?
+3. **Attack the unsalted column.** Write a script that hashes every word in `wordlist.txt` once, stores `hash -> word` in a dictionary, then looks up each user's hash.
+4. **Attack the salted column.** The salt is stored in the CSV. For each user, hash `salt + word` for every word and compare.
+5. **Answer:** Who was cracked? Who survived, and why? How many hashes did the unsalted attack compute compared with the salted one?
+
+## Hints
+
+<Hint n={1}>For the unsalted column, build the lookup table once and reuse it for every user.</Hint>
+<Hint n={2}>The salted hash is `sha256(salt + password)` where `salt` is the text in the CSV, for example `a1f3`.</Hint>
+<Hint n={3}>A user whose password is not in the wordlist cannot be found by it, however the password is stored.</Hint>
+
+## Solution
+
+<Solution>
+
+```python
+import csv
+import hashlib
+
+words = [w.strip() for w in open("wordlist.txt") if w.strip()]
+unsalted = {hashlib.md5(w.encode()).hexdigest(): w for w in words}
+
+for row in csv.DictReader(open("users.csv")):
+    hit = unsalted.get(row["md5_unsalted"])
+    print(f'{row["user"]:6} MD5 table lookup: {hit or "not found"}')
+
+print()
+for row in csv.DictReader(open("users.csv")):
+    found = next((w for w in words if hashlib.sha256((row["salt"] + w).encode()).hexdigest() == row["sha256_salted"]), None)
+    print(f'{row["user"]:6} salted SHA-256 (per-user work): {found or "not found"}')
+```
+
+Both attacks recover the same four accounts: **alice** (`sunshine`), **bob** (`P@ssw0rd!`), **dave** (`letmein`), and **erin** (`summer2024`). **carol** (a long passphrase) and **frank** (random characters) are not found.
+
+What this shows:
+
+- A single precomputed table cracks every unsalted user at once. Salting forces the attacker to redo the work for each user, because each salt changes every hash.
+- Salting does **not** protect weak passwords. A cheap hash with a salt still falls to a dictionary, so the four weak passwords are still recovered.
+- Length and randomness are what saved carol and frank. Real attackers use far larger wordlists and rules, so "not in my small list" never means safe.
+- SHA-256 is fast by design. That is a feature for file integrity and a flaw for password storage, which is why bcrypt, scrypt, and Argon2id exist.
+
+Work done: the unsalted attack hashed the 18 words once (18 hashes) and then served all six users from that table. The salted attack must hash the list again for every user, up to 18 x 6 = 108 hashes here. With a wordlist of a billion entries and a million users that gap is the difference between one table and a million separate attacks.
+
+The MD5 identify result shows MD5, NTLM, and MD4 because all three are 32 hex characters, so length alone cannot decide.
+
+</Solution>
+
+## Defensive takeaways
+
+<Defensive>
+
+- Store passwords with Argon2id, bcrypt, or scrypt, never with a plain fast hash, salted or not.
+- Salts must be unique per user and random. They are not secret.
+- Block common and breached passwords at signup, and encourage long passphrases and a password manager.
+- Add multi-factor authentication, so a cracked password is not the end of the story.
+
+</Defensive>
+
+<CompleteButton label="Mark lab complete" />

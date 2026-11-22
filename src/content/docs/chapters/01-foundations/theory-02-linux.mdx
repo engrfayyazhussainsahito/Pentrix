@@ -1,0 +1,73 @@
+---
+title: "Theory 2: Linux"
+description: "Filesystem, users, permissions, processes, and the shell."
+kind: theory
+minutes: 40
+labs:
+  - lab-03-linux-permissions
+  - lab-04-log-analysis-bash
+sidebar:
+  order: 12
+---
+import Diagram from '@components/Diagram.astro';
+
+Most servers, most tools in this course, and the attacker machine you will use all run Linux. Fluency with the shell is not optional.
+
+## Filesystem map
+
+| Path | Holds |
+|---|---|
+| `/etc` | System configuration (`passwd`, `shadow`, `ssh/`, `sudoers`) |
+| `/home`, `/root` | User files |
+| `/var/log` | Logs (auth, web server, system) |
+| `/usr/bin`, `/usr/local/bin` | Programs |
+| `/tmp` | World-writable scratch space |
+| `/proc` | Live view of processes and kernel state |
+
+## Users and groups
+
+Every user has a numeric UID and every file has an owner and a group. UID 0 is root and bypasses normal permission checks. `/etc/passwd` lists accounts and is world-readable. `/etc/shadow` holds password hashes and is readable only by root, which is why reading it is a goal of attackers.
+
+## Permissions
+
+`ls -l` shows ten characters: the type, then read/write/execute for the owner, the group, and everyone else.
+
+```text
+-rw-r----- 1 bob devs 30 Mar 12 10:00 report.txt
+```
+
+Here the owner can read and write, members of `devs` can read, and others get nothing. In octal that is `640` (r=4, w=2, x=1). On a directory, `x` means "may enter", so a directory without `x` hides everything inside even if the files are readable.
+
+<Diagram caption="How Linux decides whether you may open a file." code={`flowchart TD
+  A[Process opens file] --> B{Is the user root?}
+  B -- yes --> Z[Allowed]
+  B -- no --> C{Is the user the owner?}
+  C -- yes --> D[Check owner bits]
+  C -- no --> E{In the file's group?}
+  E -- yes --> F[Check group bits]
+  E -- no --> G[Check other bits]`} />
+
+Three special bits matter to attackers:
+
+- **SUID** (`4000`): the program runs as its owner. `passwd` needs this to edit `/etc/shadow`. A vulnerable SUID root program is a path to root.
+- **SGID** (`2000`): runs with the file's group, or makes new files in a directory inherit its group.
+- **Sticky** (`1000`): on `/tmp`, only a file's owner may delete it.
+
+## sudo
+
+`sudo` lets listed users run listed commands as another user. `sudo -l` shows what you may do. A rule that allows a program which can spawn a shell is effectively full root, which Chapter 9 explores.
+
+## Processes, pipes, and redirection
+
+`ps aux` lists processes. Programs connect through pipes: `grep` filters lines, `awk` picks fields, `sort | uniq -c` counts, `head` trims. Small tools plus pipes answer most log questions in seconds, as Lab 4 shows.
+
+## Defender's view
+
+- Give services their own low-privilege user.
+- Audit for world-writable files and unexpected SUID binaries regularly.
+- Keep sudo rules narrow and review them.
+
+## Practice this
+
+- [Lab 3: Linux permissions](/chapters/01-foundations/lab-03-linux-permissions/) uses an intentionally misconfigured box.
+- [Lab 4: Log analysis with Bash](/chapters/01-foundations/lab-04-log-analysis-bash/) turns raw logs into findings.

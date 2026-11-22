@@ -1,0 +1,11 @@
+# Chapter 1, Lab 3: a throwaway Linux box. No ports published, no outbound network at runtime.
+name: pb-ch01-lab03
+services:
+  box:
+    build: .
+    hostname: labbox
+    networks: [isolated]
+    restart: "no"
+networks:
+  isolated:
+    internal: true

@@ -1,0 +1,31 @@
+---
+title: PowerShell
+description: Object-oriented shell for Windows administration, also available on Linux and macOS.
+kind: tool
+---
+
+| | |
+|---|---|
+| **License** | MIT |
+| **Source** | [github.com/PowerShell/PowerShell](https://github.com/PowerShell/PowerShell) |
+| **Live demo** | None (installable tool) |
+| **Used in** | Chapter 1 lab 8 |
+
+## What it does
+
+A shell whose pipeline passes .NET objects instead of text, so you filter by property rather than parsing columns. It is the main administration language on Windows and a core tool for later Active Directory and post-exploitation chapters.
+
+## Install
+
+Windows PowerShell 5.1 ships with Windows. Cross-platform PowerShell 7+ installs from the [GitHub releases](https://github.com/PowerShell/PowerShell/releases) or runs in a container (see lab 8).
+
+## Cheat sheet
+
+| Goal | Command |
+|---|---|
+| Discover commands | `Get-Command *service*` |
+| Help with examples | `Get-Help Get-Process -Examples` |
+| Inspect an object | `Get-Process \| Get-Member` |
+| Filter and sort | `Get-Process \| Where-Object CPU -gt 1 \| Sort-Object CPU -Descending` |
+| Select properties | `Get-Process \| Select-Object Name, Id` |
+| Export | `... \| Export-Csv out.csv -NoTypeInformation` |

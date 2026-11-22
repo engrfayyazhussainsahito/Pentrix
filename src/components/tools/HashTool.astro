@@ -1,0 +1,32 @@
+---
+import { ALGORITHMS } from '../../../tools/browser/hash/hash.js';
+---
+<div class="pb-tool" data-hashtool>
+  <h3>Generate</h3>
+  <label for="h-in"><strong>Text</strong></label>
+  <textarea id="h-in" spellcheck="false" autocomplete="off"></textarea>
+  <div class="pb-row"><button type="button" class="pb-btn" data-act="gen">Hash with all algorithms</button></div>
+  <table><thead><tr><th>Algorithm</th><th>Digest</th></tr></thead>
+    <tbody data-out>{ALGORITHMS.map((a) => <tr><td>{a}</td><td><code data-algo={a}></code></td></tr>)}</tbody></table>
+  <h3>Identify</h3>
+  <label for="h-id"><strong>Hash or password-hash string</strong></label>
+  <input id="h-id" type="text" spellcheck="false" autocomplete="off" style="width:100%;font-family:var(--sl-font-mono);padding:0.5rem" />
+  <p aria-live="polite" data-ident></p>
+  <p><small>Runs entirely in your browser. Identification is a guess from format and length, never proof.</small></p>
+</div>
+<script>
+  import { digest, identify, ALGORITHMS } from '../../../tools/browser/hash/hash.js';
+  const root = document.querySelector<HTMLElement>('[data-hashtool]');
+  if (root) {
+    const input = root.querySelector<HTMLTextAreaElement>('#h-in')!;
+    const idIn = root.querySelector<HTMLInputElement>('#h-id')!;
+    const ident = root.querySelector<HTMLElement>('[data-ident]')!;
+    root.querySelector('[data-act=gen]')!.addEventListener('click', async () => {
+      for (const a of ALGORITHMS) root.querySelector<HTMLElement>(`[data-algo="${a}"]`)!.textContent = await digest(a, input.value);
+    });
+    idIn.addEventListener('input', () => {
+      const c = identify(idIn.value);
+      ident.textContent = !idIn.value.trim() ? '' : c.length ? `Possible types: ${c.join(', ')}` : 'No match. Not a recognised hash format.';
+    });
+  }
+</script>

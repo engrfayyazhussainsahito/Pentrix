@@ -27,5 +27,6 @@ OWASP Top 10:2025 and WSTG v4.2 primary pages, PTES, NIST SP 800-115, MITRE ATT&
 | Network | Stanford CS155 network part |
 | AD, Password attacks, Pivoting, Reporting | OffSec PEN-200 syllabus |
 | Malware | Stanford CS155 malware and botnet lectures |
+| Chapter 1 (Foundations) | No single reviewed source maps directly. Scope follows the prerequisites the other reviewed courses assume (networking, OS security, web basics, crypto). To be tightened once PTES, NIST SP 800-115, and the remaining syllabi are reviewed. |
 
 The mapping will be completed per chapter and re-checked whenever a source changes.

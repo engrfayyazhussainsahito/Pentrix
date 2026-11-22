@@ -1,0 +1,33 @@
+---
+title: Wireshark
+description: Graphical packet analyzer with deep protocol dissection.
+kind: tool
+---
+
+| | |
+|---|---|
+| **License** | GPL-2.0-or-later |
+| **Source** | [gitlab.com/wireshark/wireshark](https://gitlab.com/wireshark/wireshark) |
+| **Live demo** | None (installable tool) |
+| **Used in** | Chapter 1 lab 1 |
+
+## What it does
+
+Opens live captures or `.pcap` files and dissects hundreds of protocols, with filtering, flow graphs, and stream reassembly.
+
+## Install
+
+Download from [wireshark.org](https://www.wireshark.org/download.html), or `sudo apt install wireshark`. On Linux, allow non-root capture only if you understand the trade-off.
+
+## Cheat sheet
+
+| Goal | Display filter |
+|---|---|
+| One host | `ip.addr == 127.0.0.1` |
+| One port | `tcp.port == 8081` |
+| HTTP requests | `http.request` |
+| DNS only | `dns` |
+| TCP handshake packets | `tcp.flags.syn == 1` |
+| Follow a conversation | right-click a packet, Follow, TCP Stream |
+
+Capture filters (set before capturing, BPF syntax) differ from display filters (applied after). Mixing them up is the most common beginner error.

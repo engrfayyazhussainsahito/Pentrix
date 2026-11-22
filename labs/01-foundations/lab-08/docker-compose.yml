@@ -1,0 +1,14 @@
+# Chapter 1, Lab 8 (optional path): PowerShell 7 on Linux, to practise the object pipeline without a Windows machine.
+# If this tag has been retired, choose another PowerShell LTS tag from the Microsoft Artifact Registry.
+name: pb-ch01-lab08
+services:
+  pwsh:
+    image: ${PWSH_IMAGE:-mcr.microsoft.com/powershell:lts-ubuntu-22.04}
+    command: ["pwsh", "-NoLogo"]
+    stdin_open: true
+    tty: true
+    networks: [isolated]
+    restart: "no"
+networks:
+  isolated:
+    internal: true

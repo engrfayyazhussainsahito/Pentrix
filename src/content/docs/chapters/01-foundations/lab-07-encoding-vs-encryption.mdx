@@ -1,0 +1,94 @@
+---
+title: "Lab 7: Encoding vs encryption"
+kind: lab
+difficulty: beginner
+minutes: 40
+sidebar:
+  order: 107
+---
+import LabMeta from '@components/LabMeta.astro';
+import LabScope from '@components/LabScope.astro';
+import Hint from '@components/Hint.astro';
+import Solution from '@components/Solution.astro';
+import Defensive from '@components/Defensive.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+<LabMeta env="none" />
+<LabScope />
+
+## Setup
+
+Files are in `labs/01-foundations/lab-07/`. You need Python 3 and `openssl`. The generator writes a layered-encoded message and a genuinely encrypted file.
+
+```bash
+cd labs/01-foundations/lab-07
+python3 gen_puzzle.py
+cat message.txt
+```
+
+## Objective
+
+Decode the layered message without any key, use what it reveals to decrypt `secret.enc`, and explain why one step needed a secret and the others did not.
+
+## Walkthrough
+
+1. Look at `message.txt`. It is a long string of characters from `0-9a-f`. What encoding is that?
+2. Decode it with the [Encoders tool](/tools-hub/encoders/) or `xxd -r -p message.txt`.
+3. The result is a different alphabet. Identify and decode that layer, then the next. Stop when you have readable text.
+4. The text contains a passphrase. Decrypt the file:
+
+   ```bash
+   openssl enc -d -aes-256-cbc -pbkdf2 -in secret.enc
+   ```
+
+   Enter the passphrase when asked.
+5. Try a wrong passphrase and note the error.
+6. Look at the first bytes of `secret.enc` with `head -c 8 secret.enc`.
+7. **Answer:** Which layers needed a key? How would you attack the encrypted file if you had not found the passphrase?
+
+## Hints
+
+<Hint n={1}>There are three layers. The outermost is hexadecimal.</Hint>
+<Hint n={2}>After hex, you will see letters, digits, and `=` at the end, which is the signature of Base64.</Hint>
+<Hint n={3}>The last layer contains `%20` and similar sequences. That is URL (percent) encoding.</Hint>
+
+## Solution
+
+<Solution>
+
+```bash
+xxd -r -p message.txt | base64 -d | python3 -c "import urllib.parse,sys;print(urllib.parse.unquote(sys.stdin.read()))"
+```
+
+Output:
+
+```text
+Layer check passed! The passphrase is: orbit-lantern-42
+```
+
+Layers: hex, then Base64, then URL encoding. None needs a key. Then:
+
+```bash
+openssl enc -d -aes-256-cbc -pbkdf2 -in secret.enc
+# passphrase: orbit-lantern-42
+PB{encoding-is-not-encryption}
+```
+
+A wrong passphrase gives `bad decrypt`. The file starts with the text `Salted__`, which OpenSSL writes before the random salt it uses to derive the key.
+
+Only the decryption step needed a secret. If you had not found the passphrase, your options would be guessing it. That is dictionary or brute-force attacking, and its feasibility depends entirely on the passphrase strength, since AES-256 itself is not the weak link. This is why Chapter 8 spends time on password attacks.
+
+</Solution>
+
+## Defensive takeaways
+
+<Defensive>
+
+- Never rely on encoding to hide data. Base64 in a cookie, token, or config file is plaintext to anyone who looks.
+- Use well-reviewed encryption (AES-GCM, ChaCha20-Poly1305) through a maintained library, not custom schemes.
+- Encryption protects data only as well as its key or passphrase. Protect and rotate keys, and use long random secrets.
+- Do not put a passphrase next to the data it protects.
+
+</Defensive>
+
+<CompleteButton label="Mark lab complete" />

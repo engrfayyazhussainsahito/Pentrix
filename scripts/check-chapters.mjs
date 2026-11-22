@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import matter from 'gray-matter';
 
-const ROOT = fileURLToPath(new URL('../docs/chapters/', import.meta.url));
+const ROOT = fileURLToPath(new URL('../src/content/docs/chapters/', import.meta.url));
 const MIN_LABS = Number(process.env.MIN_LABS ?? 7);
 const LAB_HEADINGS = ['Setup', 'Objective', 'Walkthrough', 'Hints', 'Solution', 'Defensive takeaways'];
 const errors = [];

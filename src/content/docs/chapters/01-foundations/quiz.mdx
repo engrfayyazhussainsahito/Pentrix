@@ -1,0 +1,22 @@
+---
+title: "Quiz"
+kind: quiz
+sidebar:
+  order: 900
+---
+import Quiz from '@components/Quiz.astro';
+
+Score 70% or more to mark this quiz as passed. Explanations appear after you check your answers.
+
+<Quiz questions={[
+  { q: 'In a normal TCP handshake, what does the server send in reply to the first SYN from an open port?', options: ['RST', 'SYN, ACK', 'ACK only', 'FIN'], answer: 1, explain: 'An open port answers SYN with SYN-ACK. A closed port answers with RST, and a filtered port often answers nothing.' },
+  { q: 'How many usable host addresses are in 192.168.1.0/24?', options: ['256', '255', '254', '253'], answer: 2, explain: '256 total addresses minus the network address and the broadcast address leaves 254.' },
+  { q: 'A file shows -rw-r----- bob devs. Alice is in group devs. What can Alice do?', options: ['Read and write it', 'Read it only', 'Nothing', 'Delete it'], answer: 1, explain: 'Alice is not the owner, so the group bits r-- apply: read only.' },
+  { q: 'Why does /usr/bin/passwd carry the SUID bit?', options: ['So anyone can edit any file', 'So it runs as root to update /etc/shadow', 'To make it run faster', 'So it can skip authentication'], answer: 1, explain: 'It must write a root-owned file, so it runs with its owner (root) privileges. Any bug in such a program is a privilege escalation path.' },
+  { q: 'Which command pattern counts occurrences of each value and ranks them?', options: ['sort | head', 'sort | uniq -c | sort -rn', 'grep | tail', 'awk | cat'], answer: 1, explain: 'uniq -c needs sorted input, then sort -rn ranks by count.' },
+  { q: 'On Windows, what does an access token contain?', options: ['Only the username', 'Your SID, group SIDs, and privileges', 'Your password', 'The list of all files you can open'], answer: 1, explain: 'The token lists SIDs and privileges. The system compares them with each object ACL.' },
+  { q: 'Base64 is best described as:', options: ['Encryption', 'Hashing', 'Encoding', 'Compression with a key'], answer: 2, explain: 'Base64 is reversible by anyone with no key, so it provides no secrecy.' },
+  { q: 'Why is a plain SHA-256 a poor way to store passwords?', options: ['It is too slow', 'It is too fast, so attackers can guess very quickly', 'It cannot be computed offline', 'It produces collisions constantly'], answer: 1, explain: 'Speed helps attackers. Password hashing should be slow and salted, for example Argon2id or bcrypt.' },
+  { q: 'What does adding a unique salt per user mainly prevent?', options: ['Cracking weak passwords', 'Cracking all users at once with a precomputed table', 'Network sniffing', 'Brute force against the login page'], answer: 1, explain: 'Salts force per-user work and defeat precomputed tables, but a weak password still falls to a dictionary.' },
+  { q: 'Which is a good habit when writing a scanning script?', options: ['Hard-code credentials', 'Add a scope guard and timeouts', 'Disable logging', 'Scan the whole internet to test it'], answer: 1, explain: 'A scope guard keeps a mistake from reaching systems you are not authorized to test, and timeouts keep your tool well-behaved.' },
+]} />

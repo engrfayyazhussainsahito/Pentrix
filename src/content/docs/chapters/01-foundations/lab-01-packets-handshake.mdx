@@ -1,0 +1,92 @@
+---
+title: "Lab 1: Packets and the handshake"
+kind: lab
+difficulty: beginner
+minutes: 40
+sidebar:
+  order: 101
+---
+import LabMeta from '@components/LabMeta.astro';
+import LabScope from '@components/LabScope.astro';
+import Hint from '@components/Hint.astro';
+import Solution from '@components/Solution.astro';
+import Defensive from '@components/Defensive.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+<LabMeta env="docker" compose="labs/01-foundations/lab-01/docker-compose.yml" targets={[{ name: 'Wireshark sample captures', url: 'https://wiki.wireshark.org/SampleCaptures' }]} />
+<LabScope />
+
+## Setup
+
+Start a small nginx web server that is reachable only from your own machine:
+
+```bash
+cd labs/01-foundations/lab-01
+docker compose up -d
+curl -I http://127.0.0.1:8081/
+```
+
+You should see `HTTP/1.1 200 OK`. You need `tcpdump` or [Wireshark](/tools-hub/wireshark/).
+
+## Objective
+
+Capture one complete HTTP request and identify the TCP handshake, the HTTP request and response, and the connection teardown, packet by packet.
+
+## Walkthrough
+
+1. **Start the capture.** In terminal A (Linux host or Kali VM):
+
+   ```bash
+   sudo tcpdump -i lo -n -S 'tcp port 8081'
+   ```
+
+   On Docker Desktop (macOS or Windows) loopback traffic does not appear on the host, so capture inside the container instead:
+
+   ```bash
+   docker compose exec web sh -c 'apk add --no-cache tcpdump && tcpdump -i eth0 -n -S port 80'
+   ```
+
+2. **Make one request.** In terminal B: `curl -s -o /dev/null http://127.0.0.1:8081/`
+3. **Read the packets.** Each line shows source, destination, and a `Flags` field. The shape (addresses, ports, and numbers differ on your machine) is:
+
+   ```text
+   IP 127.0.0.1.43210 > 127.0.0.1.8081: Flags [S],  seq 100, ...
+   IP 127.0.0.1.8081 > 127.0.0.1.43210: Flags [S.], seq 500, ack 101, ...
+   IP 127.0.0.1.43210 > 127.0.0.1.8081: Flags [.],  ack 501, ...
+   ```
+
+   `S` is SYN, `.` is ACK, `P` is PUSH (carries data), `F` is FIN.
+4. **Add content.** Run the capture again with `-A` and `curl -v http://127.0.0.1:8081/`. Find the `GET /` text and the `Server:` header in the packet payload.
+5. **Try Wireshark.** Capture on the loopback interface (or open a saved `.pcap` made with `-w capture.pcap`), apply the display filter `tcp.port == 8081`, then right-click a packet and choose Follow, TCP Stream.
+6. **Answer:** Which packet carries the `GET`? Which flags mark the end of the connection? What does the `Server:` header reveal?
+
+## Hints
+
+<Hint n={1}>The first three packets contain no HTTP at all.</Hint>
+<Hint n={2}>Packets with data have the `P` (PUSH) flag set. The request goes client to server, the response the other way.</Hint>
+<Hint n={3}>Look for `[F.]` packets at the end. Each side closes its half of the connection.</Hint>
+
+## Solution
+
+<Solution>
+
+1. Handshake: `[S]` (client to server), `[S.]` (server to client), `[.]` (client to server).
+2. The `GET / HTTP/1.1` request is the first packet with `[P.]` going client to server. The `HTTP/1.1 200 OK` response is the `[P.]` packet coming back.
+3. The connection ends with `[F.]` packets from each side, each acknowledged.
+4. `Server: nginx/1.27.5` reveals the software and exact version. An attacker uses that to look up known vulnerabilities for that release.
+
+Clean up with `docker compose down -v`.
+
+</Solution>
+
+## Defensive takeaways
+
+<Defensive>
+
+- Plain HTTP shows its entire content to anyone on the network path. TLS prevents that.
+- Version banners help attackers. In nginx, `server_tokens off;` removes the number, though that is hygiene, not a defense.
+- SYN bursts from one source, or SYNs to many ports, are the signature of scanning. Firewalls and IDS rules alert on both.
+
+</Defensive>
+
+<CompleteButton label="Mark lab complete" />

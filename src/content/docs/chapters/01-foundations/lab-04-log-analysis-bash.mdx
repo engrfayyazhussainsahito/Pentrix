@@ -1,0 +1,85 @@
+---
+title: "Lab 4: Log analysis with Bash"
+kind: lab
+difficulty: beginner
+minutes: 45
+sidebar:
+  order: 104
+---
+import LabMeta from '@components/LabMeta.astro';
+import LabScope from '@components/LabScope.astro';
+import Hint from '@components/Hint.astro';
+import Solution from '@components/Solution.astro';
+import Defensive from '@components/Defensive.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+<LabMeta env="none" />
+<LabScope />
+
+## Setup
+
+Files are in `labs/01-foundations/lab-04/`. The generator creates two fictional logs. All addresses come from the RFC 5737 documentation ranges, which are never assigned to real hosts.
+
+```bash
+cd labs/01-foundations/lab-04
+python3 gen_logs.py
+wc -l access.log auth.log
+```
+
+You should see 2000 lines in `access.log` and 301 in `auth.log`. The output is deterministic, so your numbers should match the solution. If your Python version differs and they do not, use your own numbers: the method is the same.
+
+## Objective
+
+Using only `grep`, `awk`, `sort`, `uniq`, and `head`, find who is scanning the web server, who is attacking SSH, and what they were looking for.
+
+## Walkthrough
+
+1. **Top talkers.** Which three IP addresses made the most web requests?
+2. **Status codes.** How many requests got each status code? How many 404s?
+3. **Who causes the 404s?** Which address, and which paths did it ask for?
+4. **SSH failures.** Which addresses have the most failed password attempts, and which usernames did they try?
+5. **Accepted logins.** Was there any successful login? From where?
+
+The web log format is `IP - - [time] "METHOD path HTTP/1.1" status size`, so the IP is field 1, the path is field 7, and the status is field 9.
+
+## Hints
+
+<Hint n={1}>The counting idiom is `sort | uniq -c | sort -rn | head`.</Hint>
+<Hint n={2}>`awk '{print $1}'` prints the first field. For the status code use `$9`.</Hint>
+<Hint n={3}>In `auth.log` the IP follows the word `from`. Use `grep 'Failed password'` first, then an awk loop that finds `from`.</Hint>
+
+## Solution
+
+<Solution>
+
+```bash
+awk '{print $1}' access.log | sort | uniq -c | sort -rn | head -3
+awk '{print $9}' access.log | sort | uniq -c | sort -rn
+grep '" 404 ' access.log | awk '{print $7}' | sort | uniq -c | sort -rn
+grep 'Failed password' auth.log | awk '{for(i=1;i<=NF;i++) if($i=="from") print $(i+1)}' | sort | uniq -c | sort -rn
+grep 'Failed password' auth.log | awk '{for(i=1;i<=NF;i++) if($i=="user") print $(i+1)}' | sort | uniq -c | sort -rn
+grep Accepted auth.log
+```
+
+Results:
+
+1. Top talkers: `198.51.100.11` (594 requests), `203.0.113.13` (377), `203.0.113.17` (254).
+2. Status codes: 1371 `200`, 481 `404`, 122 `304`, 26 `500`.
+3. All 481 of the 404s came from `198.51.100.11`. It asked for `/.env` (109), `/phpmyadmin` (104), `/backup.zip` (96), `/wp-login.php` (89), and `/admin` (83). That is a scanner probing for common sensitive files and admin panels.
+4. Failed SSH logins: `198.51.100.14` (176), `198.51.100.17` (74), `198.51.100.18` (50). Usernames tried: root (68), oracle (60), test (58), admin (58), ubuntu (56), a classic list of default account names.
+5. One accepted login: `alice` from `203.0.113.12`. That address has no failed attempts, so it looks like a normal user.
+
+</Solution>
+
+## Defensive takeaways
+
+<Defensive>
+
+- Bursts of 404s for sensitive paths from one address are a cheap, reliable detection. Rate-limit or block them.
+- Many failed SSH logins for default usernames means exposed password authentication. Prefer key-based login and tools such as fail2ban.
+- A success after many failures from the same address is the alert that matters most. Here there was none, but you should be able to check.
+- Keep logs somewhere an attacker cannot easily erase them.
+
+</Defensive>
+
+<CompleteButton label="Mark lab complete" />

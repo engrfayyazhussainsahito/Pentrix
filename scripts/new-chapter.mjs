@@ -9,7 +9,7 @@ if (!dir || !num || !title.length) {
   process.exit(1);
 }
 const root = fileURLToPath(new URL('..', import.meta.url));
-const dest = join(root, 'docs/chapters', dir);
+const dest = join(root, 'src/content/docs/chapters', dir);
 if (existsSync(dest)) { console.error(`${dest} already exists`); process.exit(1); }
 cpSync(join(root, 'templates/chapter'), dest, { recursive: true });
 for (const f of readdirSync(dest)) {
@@ -17,4 +17,4 @@ for (const f of readdirSync(dest)) {
   if (!statSync(p).isFile()) continue;
   writeFileSync(p, readFileSync(p, 'utf8').replaceAll('{{CHAPTER}}', dir).replaceAll('{{NUM}}', num).replaceAll('{{TITLE}}', title.join(' ')));
 }
-console.log(`Created docs/chapters/${dir}. Next: create labs/${dir}/ with docker-compose files, then run "npm run check".`);
+console.log(`Created src/content/docs/chapters/${dir}. Next: create labs/${dir}/ with docker-compose files, then run "npm run check".`);

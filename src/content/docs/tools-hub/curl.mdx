@@ -1,0 +1,29 @@
+---
+title: curl
+description: Command-line HTTP client for talking to web servers by hand.
+kind: tool
+---
+
+| | |
+|---|---|
+| **License** | curl license (MIT-style) |
+| **Source** | [github.com/curl/curl](https://github.com/curl/curl) |
+| **Live demo** | None (installable tool) |
+| **Used in** | Chapter 1 labs 1 and 5 |
+
+## What it does
+
+Sends HTTP(S) and other protocol requests and shows exactly what came back. It is the fastest way to see headers, status codes, and redirects without a browser.
+
+## Cheat sheet
+
+| Goal | Command |
+|---|---|
+| Response headers only | `curl -I http://127.0.0.1:8081/` |
+| Verbose (request and response) | `curl -v http://127.0.0.1:8081/` |
+| Custom header | `curl -H 'X-Test: 1' URL` |
+| POST form data | `curl -d 'a=1&b=2' URL` |
+| Follow redirects | `curl -L URL` |
+| Save body | `curl -o out.html URL` |
+
+Only send requests to servers you own or are authorized to test.

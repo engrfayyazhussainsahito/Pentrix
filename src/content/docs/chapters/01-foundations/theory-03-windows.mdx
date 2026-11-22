@@ -1,0 +1,50 @@
+---
+title: "Theory 3: Windows"
+description: "Accounts, SIDs, ACLs, services, the registry, and PowerShell."
+kind: theory
+minutes: 40
+labs:
+  - lab-08-powershell-windows
+sidebar:
+  order: 13
+---
+import Diagram from '@components/Diagram.astro';
+
+Most corporate networks are Windows networks, so most real engagements end up here. The ideas map onto Linux, but the names and mechanisms differ.
+
+## Identity: accounts, SIDs, tokens
+
+Windows identifies users and groups by a **SID** (security identifier), not by name. When you log on, Windows builds an **access token** listing your SID, your group SIDs, and your privileges. Every process you start carries a copy. Local accounts live on one machine; domain accounts live in Active Directory (Chapter 10). Well-known groups include Administrators and Users. **UAC** splits an administrator's token into a standard one and an elevated one, so elevation needs an explicit prompt.
+
+## Access control: ACLs
+
+Files, registry keys, services, and many other objects have an **ACL**: a list of entries saying which SID is allowed or denied which rights (Read, Write, Modify, Full control). Permissions are inherited from parent folders by default. `icacls` shows and edits NTFS ACLs. Loose ACLs on service binaries or folders are a classic privilege escalation route, covered in Chapter 9.
+
+<Diagram caption="Simplified Windows access check." code={`flowchart LR
+  P[Process with access token] --> R[Request: open object for Read]
+  R --> A{ACL entries match token SIDs?}
+  A -- explicit deny --> X[Denied]
+  A -- allow covers request --> Y[Granted]
+  A -- no match --> X`} />
+
+## Services, processes, and the registry
+
+A **service** is a background program, often running as SYSTEM, the most powerful local account. The **registry** is a hierarchical configuration database (hives such as HKLM for the machine and HKCU for the current user). Startup locations such as the `Run` keys decide what launches at logon, which is why both attackers (persistence) and defenders (hunting) look there.
+
+## Logs
+
+The Event Log records logons, service changes, and more. Security event 4624 is a successful logon and 4625 a failed one. Defenders build detections on these in Chapter 19.
+
+## PowerShell
+
+PowerShell passes **objects**, not text, through its pipeline. You filter by property instead of cutting columns, so `Get-Process | Where-Object CPU -gt 100` just works. Cmdlets follow Verb-Noun naming, and `Get-Member` shows what an object offers. See the [PowerShell tool page](/tools-hub/powershell/).
+
+## Defender's view
+
+- Use standard accounts for daily work and keep administrators few.
+- Review ACLs on anything that runs as SYSTEM.
+- Collect and alert on Security log events.
+
+## Practice this
+
+- [Lab 8: PowerShell and Windows internals](/chapters/01-foundations/lab-08-powershell-windows/) runs read-only queries on your own Windows machine, with a container option for the PowerShell basics.

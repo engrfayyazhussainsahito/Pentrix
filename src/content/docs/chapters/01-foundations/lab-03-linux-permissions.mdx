@@ -1,0 +1,84 @@
+---
+title: "Lab 3: Linux permissions"
+kind: lab
+difficulty: beginner
+minutes: 50
+sidebar:
+  order: 103
+---
+import LabMeta from '@components/LabMeta.astro';
+import LabScope from '@components/LabScope.astro';
+import Hint from '@components/Hint.astro';
+import Solution from '@components/Solution.astro';
+import Defensive from '@components/Defensive.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+<LabMeta env="docker" compose="labs/01-foundations/lab-03/docker-compose.yml" targets={[{ name: 'OverTheWire Bandit', url: 'https://overthewire.org/wargames/bandit/' }]} />
+<LabScope />
+
+## Setup
+
+This builds a throwaway Ubuntu box with three users (`alice`, `bob`, `carol`), a group `devs` containing alice and bob, and a few intentional mistakes. It has no published ports and no outbound network at runtime.
+
+```bash
+cd labs/01-foundations/lab-03
+docker compose up -d --build
+docker compose exec box bash       # you are alice
+```
+
+## Objective
+
+Explain, using permission bits, what each user can and cannot do, find the misconfigurations, and fix them.
+
+## Walkthrough
+
+1. **Who am I?** Run `id`. Note your groups.
+2. **Read the shared report.** `ls -l /srv/project/report.txt` then `cat /srv/project/report.txt`. Why does it work when you are not the owner?
+3. **Try Bob's diary.** `cat /home/bob/private/diary.txt` and `ls /home/bob/private`. Which bit blocks you, on the file or the directory?
+4. **Find world-writable files.** `find /srv -type f -perm -o+w`
+5. **List SUID programs.** `find / -xdev -perm -4000 -type f 2>/dev/null`. Typically you will see `passwd`, `su`, `mount`, and `sudo`. Why does `passwd` need SUID?
+6. **Check sudo.** `sudo -l`. Which commands may you run as root? Run `sudo id` to confirm.
+7. **Run the backup script.** `/usr/local/bin/backup.sh`. Then try the same as `carol` with `docker compose exec -u carol box /usr/local/bin/backup.sh`.
+8. **Fix the mistake.** The notes file should be group-writable for `devs`, not writable by everyone. As root (`docker compose exec -u root box bash`) change its mode and group.
+
+## Hints
+
+<Hint n={1}>`report.txt` is `640` with group `devs`, and you are in `devs`.</Hint>
+<Hint n={2}>To reach a file inside a directory you need `x` on the directory. `private` is `700`, owned by bob.</Hint>
+<Hint n={3}>The world-writable file shows `rw` in the last permission triplet (`666`).</Hint>
+<Hint n={4}>`chmod` changes the mode and `chgrp` or `chown :devs` changes the group.</Hint>
+
+## Solution
+
+<Solution>
+
+1. `id` shows `uid=1001(alice) ... groups=...,devs`.
+2. `report.txt` is `-rw-r----- bob devs`. Alice is not the owner but belongs to group `devs`, so the group bits (`r--`) apply.
+3. `/home/bob/private` is `drwx------` owned by bob, so alice gets "Permission denied" from the directory itself before the file is even considered.
+4. The scan lists `/srv/shared/notes.txt`, mode `666`. Any user on the machine can modify it.
+5. `passwd` must write the root-owned `/etc/shadow`, so it runs as root via the SUID bit. Any SUID root binary with a bug is a privilege escalation path, which is why you audit this list.
+6. `sudo -l` ends with `(root) NOPASSWD: /usr/bin/id`, so `sudo id` prints `uid=0(root)`. The rule is harmless here, but a rule allowing an editor, interpreter, or similar program would not be.
+7. `backup.sh` is `rwxr-x---` root:devs. Alice (in `devs`) can run it and prints `backup finished`. Carol is not in `devs` and gets "Permission denied".
+8. As root:
+
+   ```bash
+   chown root:devs /srv/shared/notes.txt
+   chmod 664 /srv/shared/notes.txt
+   ```
+
+   Re-run the `find` from step 4. It should now return nothing. Clean up with `docker compose down -v`.
+
+</Solution>
+
+## Defensive takeaways
+
+<Defensive>
+
+- Prefer group-based access over world-writable files.
+- Regularly list world-writable files and SUID/SGID binaries and investigate anything unexpected.
+- Keep sudo rules to exact commands that cannot spawn shells or edit arbitrary files.
+- Directory permissions gate everything inside them. Check the whole path, not only the file.
+
+</Defensive>
+
+<CompleteButton label="Mark lab complete" />
