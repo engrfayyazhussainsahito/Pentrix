@@ -1,0 +1,113 @@
+---
+title: "Lab 4: RDAP and scope"
+kind: lab
+difficulty: intermediate
+minutes: 45
+sidebar:
+  order: 104
+---
+import LabMeta from '@components/LabMeta.astro';
+import LabScope from '@components/LabScope.astro';
+import Hint from '@components/Hint.astro';
+import Solution from '@components/Solution.astro';
+import Defensive from '@components/Defensive.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+<LabMeta env="none" />
+<LabScope />
+
+## Setup
+
+Files are in `labs/02-recon-osint/lab-04/`: two fictional RDAP records (`rdap_domain.json`, `rdap_ip.json`), the authorized scope (`scope.txt`), and addresses found during recon (`discovered_ips.txt`). All addresses come from documentation ranges (RFC 5737) or private space. You need [jq](/tools-hub/jq/) and Python 3.
+
+```bash
+cd labs/02-recon-osint/lab-04
+cat scope.txt discovered_ips.txt
+```
+
+## Objective
+
+Extract the useful facts from registration records, convert a registered address range into CIDR blocks, and decide, address by address, what you are **allowed** to test.
+
+## Walkthrough
+
+1. **Domain facts.** From `rdap_domain.json` get the registrar, the registration and expiry dates, the name servers, and the technical contact. Is the registrant visible?
+2. **Netblock.** From `rdap_ip.json` get the network name and the start and end address. Convert them to CIDR blocks with Python's `ipaddress.summarize_address_range`. Confirm with the [Subnet calculator](/tools-hub/subnet-calculator/).
+3. **Read the scope.** `scope.txt` lists what the client authorized. Compare it with the registered netblock.
+4. **Classify the discovered addresses.** For each address in `discovered_ips.txt` decide: in scope, out of scope but in the target's netblock, or not the target's at all.
+5. **Check with the tool.** Paste the scope and addresses into the [Scope checker](/tools-hub/scope-checker/) and compare its verdicts with yours.
+6. **Answer:** Why is `203.0.113.200` off limits even though it belongs to the target's netblock? What should you do about `198.51.100.7`?
+
+## Hints
+
+<Hint n={1}>RDAP stores contacts in `vcardArray`. The name is the `fn` field and the address is `email`.</Hint>
+<Hint n={2}>`ipaddress.summarize_address_range(start, end)` returns a list of networks that exactly cover a range.</Hint>
+<Hint n={3}>A `/25` covers 128 addresses. Count where `203.0.113.0/25` stops.</Hint>
+
+## Solution
+
+<Solution>
+
+Domain facts (from `jq`): registered 2014-06-02, last changed 2025-05-20, expires 2026-06-02. Registrar is Example Registrar Inc. (fictional). Name servers `ns1.acme-lab.test` and `ns2.acme-lab.test`. The registrant is `REDACTED FOR PRIVACY`, and the technical contact is `hostmaster@acme-lab.test`.
+
+```python
+import ipaddress
+import json
+
+net = json.load(open("rdap_ip.json"))
+cidrs = list(ipaddress.summarize_address_range(ipaddress.ip_address(net["startAddress"]), ipaddress.ip_address(net["endAddress"])))
+print("Registered netblock:", ", ".join(map(str, cidrs)), "-", net["name"])
+
+owned = cidrs
+scope = [ipaddress.ip_network(l.strip()) for l in open("scope.txt") if l.strip()]
+print("Authorized scope:  ", ", ".join(map(str, scope)))
+print()
+for line in open("discovered_ips.txt"):
+    ip = ipaddress.ip_address(line.strip())
+    in_scope = any(ip in n for n in scope)
+    owned_by_target = any(ip in n for n in owned)
+    note = "IN SCOPE" if in_scope else ("OUT OF SCOPE (target's netblock, but not authorized)" if owned_by_target else "OUT OF SCOPE (not in the target's registered netblock)")
+    print(f"{str(ip):16} {note}")
+```
+
+Output:
+
+```text
+Registered netblock: 203.0.113.0/24 - ACME-LAB-NET
+Authorized scope:    203.0.113.0/25, 10.10.0.0/24
+
+203.0.113.10     IN SCOPE
+203.0.113.11     IN SCOPE
+203.0.113.45     IN SCOPE
+203.0.113.99     IN SCOPE
+203.0.113.127    IN SCOPE
+203.0.113.128    OUT OF SCOPE (target's netblock, but not authorized)
+203.0.113.130    OUT OF SCOPE (target's netblock, but not authorized)
+203.0.113.200    OUT OF SCOPE (target's netblock, but not authorized)
+198.51.100.7     OUT OF SCOPE (not in the target's registered netblock)
+198.51.100.8     OUT OF SCOPE (not in the target's registered netblock)
+192.0.2.50       OUT OF SCOPE (not in the target's registered netblock)
+10.10.0.10       IN SCOPE
+10.10.0.99       IN SCOPE
+```
+
+- The target is **registered** for `203.0.113.0/24`, but only `203.0.113.0/25` (addresses `.0` to `.127`) is **authorized**. `203.0.113.128` to `.255` is the target's, yet the client did not authorize testing it, perhaps because another team or a customer uses it. Authorization comes from the scope document, never from a registry record.
+- `198.51.100.7` and `.8` belong to someone else (for example a CDN or hosting provider). Even if the target's site is served from them, you must not test them. Note them in your report and ask the client whether they want the third party contacted or the range added through the provider's own permission process.
+- `192.0.2.50` is unrelated to the target and is out of scope.
+- The private `10.10.0.0/24` is in scope because the client listed it, but it does not appear in the public registration.
+
+If a discovery sits in the gap, the professional response is to **stop and ask**, not to decide yourself.
+
+</Solution>
+
+## Defensive takeaways
+
+<Defensive>
+
+- Registration records are public by design. Keep contact addresses generic (a role mailbox) and use registrar privacy services.
+- Know your own netblocks and who uses each part. Unclear ownership inside your own ranges is how unmanaged systems appear.
+- When you authorize testing, be explicit about ranges, exclusions, third-party hosting, and windows.
+
+</Defensive>
+
+<CompleteButton label="Mark lab complete" />

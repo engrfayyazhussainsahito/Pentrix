@@ -1,0 +1,59 @@
+---
+title: "Theory 1: Recon methodology and scope"
+description: "Passive versus active recon, rules of engagement, and why scope comes first."
+kind: theory
+minutes: 35
+labs:
+  - lab-04-rdap-and-scope
+  - lab-07-target-profile
+sidebar:
+  order: 11
+---
+import Diagram from '@components/Diagram.astro';
+
+Reconnaissance answers one question: **what does this organization expose, and which of it am I allowed to touch?** Most testing methodologies begin with some form of information gathering, because every later step depends on it.
+
+## Passive and active
+
+| | Passive | Active |
+|---|---|---|
+| **Definition** | Learn from sources that do not involve the target's systems | Send traffic to the target's systems |
+| **Examples** | Certificate logs, WHOIS/RDAP, search engines, job postings, code hosting | DNS queries to its name servers, port scans, fetching its web pages |
+| **Visible to the target?** | Almost never | Often, in logs and alerts |
+| **Needs authorization?** | Ethically and contractually often yes; technically less strict | Always |
+
+The boundary is blurry. A DNS query to the target's own name server is active. A query to a public resolver for the same name is closer to passive. Treat the distinction as a spectrum of noise and risk, and let your rules of engagement decide.
+
+## Scope first
+
+Before collecting anything, write down what you may test. A scope definition lists in-scope ranges and domains, out-of-scope systems, testing windows, and contacts. Three habits prevent most accidents:
+
+1. **Check every address.** Discovering an address does not make it yours to test. It may belong to a cloud provider, a partner, or a customer.
+2. **Owning a netblock is not authorization.** A company may be registered for a /24 while only a /25 is in scope.
+3. **Exclusions win.** If the client excludes a fragile legacy host, that overrides any range that contains it.
+
+The [Scope checker](/tools-hub/scope-checker/) applies these rules, and Lab 4 practises them.
+
+## The collection cycle
+
+<Diagram caption="Recon as a loop: each finding raises new questions." code={`flowchart LR
+  A[Plan: scope and questions] --> B[Collect: passive then active]
+  B --> C[Process: clean and deduplicate]
+  C --> D[Analyze: what does it mean?]
+  D --> E[Report: evidence and confidence]
+  D --> A`} />
+
+Good notes record the **source** and **time** of every fact. A finding you cannot trace back is a rumor, and in a report it is a liability.
+
+## Quiet before loud
+
+Start passive, then move to low-noise active steps, and only then to noisy ones. You learn the most per unit of risk that way, and the target's defenders get the least warning.
+
+## Defender's view
+
+Defenders cannot stop people reading public records, so the aim is to **reduce what those records reveal**: do not publish internal hostnames, remove metadata, restrict zone transfers, and monitor for the active steps that do touch your systems.
+
+## Practice this
+
+- [Lab 4: RDAP and scope](/chapters/02-recon-osint/lab-04-rdap-and-scope/) reads registration records and finds the gap between a registered netblock and an authorized scope.
+- [Lab 7: Target profile](/chapters/02-recon-osint/lab-07-target-profile/) builds an evidence-based profile of a fictional organization.

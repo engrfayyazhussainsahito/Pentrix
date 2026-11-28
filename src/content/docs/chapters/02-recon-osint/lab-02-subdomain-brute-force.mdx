@@ -1,0 +1,152 @@
+---
+title: "Lab 2: Subdomain brute force"
+kind: lab
+difficulty: intermediate
+minutes: 50
+sidebar:
+  order: 102
+---
+import LabMeta from '@components/LabMeta.astro';
+import LabScope from '@components/LabScope.astro';
+import Hint from '@components/Hint.astro';
+import Solution from '@components/Solution.astro';
+import Defensive from '@components/Defensive.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+<LabMeta env="docker" compose="labs/02-recon-osint/dns-lab/docker-compose.yml" />
+<LabScope />
+
+## Setup
+
+Reuse the DNS lab from Lab 1, restored to its original configuration (`git checkout Corefile` if you applied the hardened one), and install the DNS library:
+
+```bash
+cd labs/02-recon-osint/dns-lab && docker compose up -d
+pip install dnspython
+cd ../lab-02
+```
+
+Files here: `subdomains.txt` (30 common names) and `dns_brute_starter.py`. The server answers on `127.0.0.1:5353` only.
+
+## Objective
+
+Write a brute-forcer that finds hosts in `wild-lab.test` (where zone transfers are refused and a wildcard record exists), that refuses to query anything but the `.test` lab domains, and that never confuses "no answer" with "does not exist".
+
+## Walkthrough
+
+1. **See the problem.** Resolve a nonsense name: `dig @127.0.0.1 -p 5353 +short qzx81nope.wild-lab.test`. Then try the same under `acme-lab.test`. What is different?
+2. **Write the resolver.** Use `dns.resolver.Resolver(configure=False)` so it asks only the lab server, set the port and a short lifetime.
+3. **Write `lookup`.** Return the sorted IPs, or an empty list on `NXDOMAIN` or `NoAnswer`. Do **not** catch timeouts there.
+4. **Detect wildcards.** Before the loop, resolve a random 12-letter label. If it answers, remember those addresses and ignore any guess that returns the same set.
+5. **Add the guard and limits.** Exit unless the domain ends in `.test`. Sleep 20 ms between queries. If the server does not answer, stop with a clear error.
+6. **Run it** on both domains: `python3 dns_brute.py acme-lab.test subdomains.txt` and `python3 dns_brute.py wild-lab.test subdomains.txt`.
+7. **Break it on purpose.** Stop the server (`docker compose stop dns`) and run it again. Then try `python3 dns_brute.py example.com subdomains.txt`.
+8. **Compare** the `acme-lab.test` results with the zone transfer from Lab 1. What did brute force miss, and why?
+
+## Hints
+
+<Hint n={1}>On `wild-lab.test` every name resolves to `10.10.1.1`, including nonsense. Real hosts have different addresses.</Hint>
+<Hint n={2}>`dns.resolver.NXDOMAIN` and `dns.resolver.NoAnswer` mean the name has no such record. `dns.exception.Timeout` means you do not know.</Hint>
+<Hint n={3}>A name can exist as a `CNAME` and still fail an `A` lookup if the alias target does not resolve.</Hint>
+
+## Solution
+
+<Solution>
+
+```python
+"""Usage: python3 dns_brute.py wild-lab.test subdomains.txt"""
+import random
+import string
+import sys
+import time
+
+import dns.exception
+import dns.resolver
+
+NAMESERVER, PORT = "127.0.0.1", 5353
+
+
+def make_resolver():
+    r = dns.resolver.Resolver(configure=False)
+    r.nameservers = [NAMESERVER]
+    r.port = PORT
+    r.lifetime = 2.0
+    return r
+
+
+def lookup(r, name):
+    """NXDOMAIN and NoAnswer mean 'does not exist'. A timeout means 'we do not know', so it is NOT swallowed."""
+    try:
+        return sorted(a.to_text() for a in r.resolve(name, "A"))
+    except (dns.resolver.NXDOMAIN, dns.resolver.NoAnswer):
+        return []
+
+
+def main():
+    domain, wordlist = sys.argv[1], sys.argv[2]
+    if not domain.endswith(".test"):
+        sys.exit(f"Refusing {domain}: this tool only queries the .test lab domains.")
+    r = make_resolver()
+    probe = "".join(random.choices(string.ascii_lowercase, k=12))
+    try:
+        wildcard = set(lookup(r, f"{probe}.{domain}"))
+        print(f"wildcard DNS: {'YES ' + ', '.join(sorted(wildcard)) if wildcard else 'no'}")
+        found = 0
+        for word in (w.strip() for w in open(wordlist) if w.strip()):
+            ips = lookup(r, f"{word}.{domain}")
+            if ips and set(ips) != wildcard:
+                print(f"{word + '.' + domain:30} {', '.join(ips)}")
+                found += 1
+            time.sleep(0.02)
+    except (dns.exception.Timeout, dns.resolver.NoNameservers):
+        sys.exit(f"No answer from {NAMESERVER}:{PORT}. Is the lab DNS server running? Results would be meaningless.")
+    print(f"{found} hosts found")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+Results with the lab server running:
+
+```text
+wildcard DNS: no
+www.acme-lab.test              10.10.0.10
+mail.acme-lab.test             10.10.0.20
+dev.acme-lab.test              10.10.0.31
+staging.acme-lab.test          10.10.0.32
+vpn.acme-lab.test              10.10.0.40
+jenkins.acme-lab.test          10.10.0.50
+ns1.acme-lab.test              10.10.0.2
+db-old.acme-lab.test           10.10.0.99
+sip.acme-lab.test              10.10.0.60
+9 hosts found
+```
+
+```text
+wildcard DNS: YES 10.10.1.1
+www.wild-lab.test              10.10.1.10
+admin.wild-lab.test            10.10.1.11
+api.wild-lab.test              10.10.1.12
+ns1.wild-lab.test              10.10.1.2
+vault.wild-lab.test            10.10.1.77
+5 hosts found
+```
+
+Without wildcard filtering, a naive tool reports **30 of 30** words as "found" on `wild-lab.test`, all noise. With a stopped server the script exits with `No answer from 127.0.0.1:5353...` instead of printing "0 hosts found", and `example.com` is refused by the guard.
+
+Compared with the zone transfer, brute force found 9 of the 10 hostnames. It missed **`shop`**: the alias points at a name that no longer exists, so the `A` lookup ends in `NXDOMAIN`. It also cannot see `_dmarc` or `_sip._tcp` unless those exact names are in the wordlist. Brute force finds only what you think to guess, which is why a permitted zone transfer is so valuable, and why you should combine sources.
+
+</Solution>
+
+## Defensive takeaways
+
+<Defensive>
+
+- Alert on bursts of lookups for non-existent names against your authoritative servers. That pattern is brute force.
+- A wildcard record hides nothing from a careful attacker, but it does hurt your own visibility. Avoid it where you can.
+- Your own tools must fail loudly. A scanner that reports "nothing found" because the network was down is worse than no scanner.
+
+</Defensive>
+
+<CompleteButton label="Mark lab complete" />

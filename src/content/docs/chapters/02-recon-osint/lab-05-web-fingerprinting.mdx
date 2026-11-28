@@ -1,0 +1,152 @@
+---
+title: "Lab 5: Web fingerprinting"
+kind: lab
+difficulty: intermediate
+minutes: 55
+sidebar:
+  order: 105
+---
+import LabMeta from '@components/LabMeta.astro';
+import LabScope from '@components/LabScope.astro';
+import Hint from '@components/Hint.astro';
+import Solution from '@components/Solution.astro';
+import Defensive from '@components/Defensive.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+<LabMeta env="docker" compose="labs/02-recon-osint/lab-05/docker-compose.yml" />
+<LabScope />
+
+## Setup
+
+This runs a deliberately leaky **fictional** company website (nginx) reachable only from your machine on port 8082.
+
+```bash
+cd labs/02-recon-osint/lab-05
+docker compose up -d
+curl -sI http://127.0.0.1:8082/
+```
+
+You should see `HTTP/1.1 200 OK` with several headers. Files in this folder: `site/` (the web root), `default.conf` (the server config), and `web_recon_starter.py`.
+
+## Objective
+
+Find, from the website alone, the software and version, hidden paths, leaked internal information, and an exposed directory, then summarize them as findings.
+
+## Walkthrough
+
+1. **Headers.** Run `curl -sI http://127.0.0.1:8082/` and paste the output into the [HTTP header analyzer](/tools-hub/header-analyzer/). List the failures and warnings.
+2. **robots.txt.** Fetch `/robots.txt`. Which paths does the owner ask crawlers to avoid?
+3. **sitemap.xml.** Fetch `/sitemap.xml`. Which pages are listed that the home page does not link to?
+4. **Page source.** Read the home page source. Are there comments, and what do they say?
+5. **Test every lead.** Request each discovered path and note its status code. Some leads will not pan out.
+6. **Directory listing.** Open `/backup/`. What is in it, and what does it contain?
+7. **security.txt.** Fetch `/.well-known/security.txt`. Who would you report findings to?
+8. **Automate it.** Complete `web_recon_starter.py` so it does steps 1 to 5 and refuses any host other than the local lab.
+9. **Write up** your top five findings in order of severity, each with the evidence.
+
+## Hints
+
+<Hint n={1}>`curl -s URL` prints the body, and `curl -sI URL` prints only headers.</Hint>
+<Hint n={2}>`Disallow:` lines in `robots.txt` are paths, and `<loc>` elements in the sitemap are full URLs.</Hint>
+<Hint n={3}>A comment starts with the characters `!--` after a less-than sign. A regular expression with `re.S` can find them across lines.</Hint>
+<Hint n={4}>The contents of the backup folder are **fictional training data**. Report what you find. Do not reuse anything in it elsewhere.</Hint>
+
+## Solution
+
+<Solution>
+
+```python
+"""Usage: python3 web_recon.py http://127.0.0.1:8082"""
+import re
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+
+def fetch(url):
+    try:
+        with urllib.request.urlopen(url, timeout=3) as r:
+            return r.status, r.headers, r.read().decode(errors="replace")
+    except urllib.error.HTTPError as e:
+        return e.code, e.headers, ""
+
+
+def main():
+    base = sys.argv[1].rstrip("/")
+    host = urllib.parse.urlparse(base).hostname
+    if host not in ("127.0.0.1", "localhost"):
+        sys.exit(f"Refusing {host}: this tool only targets the local lab.")
+
+    status, headers, body = fetch(base + "/")
+    print(f"GET / -> {status}")
+    for h in ("Server", "X-Powered-By", "X-Debug-Build"):
+        if headers.get(h):
+            print(f"  {h}: {headers[h]}")
+
+    paths = set()
+    _, _, robots = fetch(base + "/robots.txt")
+    paths |= set(re.findall(r"(?im)^disallow:\s*(\S+)", robots))
+    _, _, sitemap = fetch(base + "/sitemap.xml")
+    for loc in re.findall(r"<loc>(.*?)</loc>", sitemap):
+        paths.add(urllib.parse.urlparse(loc).path)
+
+    print("\nDiscovered paths:")
+    for p in sorted(paths):
+        code, _, _ = fetch(base + p)
+        print(f"  {code}  {p}")
+
+    print("\nHTML comments on /:")
+    for c in re.findall(r"<!--(.*?)-->", body, re.S):
+        print("  -", c.strip())
+
+
+if __name__ == "__main__":
+    main()
+```
+
+The script's output on this lab (your `Server` value shows the lab image's exact nginx version, `nginx/1.27.5`):
+
+```text
+GET / -> 200
+  Server: nginx/1.27.5
+  X-Powered-By: PHP/5.6.40
+  X-Debug-Build: 2024.11-rc3
+
+Discovered paths:
+  200  /
+  200  /admin-old/
+  200  /backup/
+  404  /internal-docs/
+  200  /legacy-portal/
+  200  /staging-login/
+
+HTML comments on /:
+  - TODO: remove before launch. Staging login is at /staging-login/ and the deploy notes are in /backup/
+  - build: 2024.11-rc3, framework: LegacyCMS 2.3.1
+```
+
+Findings, most serious first:
+
+1. **Exposed directory listing with credentials.** `/backup/` lists `notes.txt`, which contains a staging database user and password (fictional here) and an internal Jenkins URL. In a real engagement this is reported immediately and the credential is **not** tried.
+2. **Hidden pages disclosed by the owner.** `robots.txt` names `/admin-old/` and the sitemap lists `/legacy-portal/` and `/staging-login/`, and a comment points at them. A staging login and a decommissioned admin portal are both attractive targets.
+3. **Version and technology leaks.** `Server: nginx/1.27.5`, `X-Powered-By: PHP/5.6.40` (an end-of-life version), `LegacyCMS 2.3.1`, and a build number in a header and a comment let an attacker look up known weaknesses.
+4. **Missing protections and weak cookie.** No CSP, no clickjacking protection, no nosniff, and the `session` cookie lacks `Secure`, `HttpOnly`, and `SameSite`.
+5. **Dead lead.** `/internal-docs/` returns 404: `robots.txt` lists it, but it does not exist. Not every lead pans out, and recording that saves time.
+
+Positive: `security.txt` provides `security@acme-lab.test` as the reporting contact.
+
+</Solution>
+
+## Defensive takeaways
+
+<Defensive>
+
+- Never leave backups, notes, or credentials in the web root, and turn directory listing off (`autoindex off`, which is nginx's default).
+- `robots.txt` is not security. Protect sensitive paths with authentication and keep them off public sitemaps.
+- Remove version headers and debug information, retire old portals completely, and keep end-of-life software out of production.
+- Set the standard security headers and cookie flags, and review HTML before release for forgotten comments.
+
+</Defensive>
+
+<CompleteButton label="Mark lab complete" />

@@ -1,0 +1,26 @@
+---
+title: Scope checker
+description: Check whether addresses and ranges fall inside your authorized scope, with exclusions.
+kind: tool
+---
+import ScopeTool from '@components/tools/ScopeTool.astro';
+
+| | |
+|---|---|
+| **License** | MIT |
+| **Source** | `tools/browser/scope/` in this repository |
+| **Live demo** | Right below |
+| **Used in** | Chapter 2 lab 4, every later chapter that touches a target |
+
+<ScopeTool />
+
+## Rules it follows
+
+- An address is **in scope** only if an included range fully covers it.
+- **Exclusions always win.** A range that contains an excluded host is itself excluded.
+- A range that is only **partly** inside scope is treated as out of scope, so you split it instead of assuming.
+- A malformed scope line stops the check with an error. It never quietly widens or narrows your scope.
+
+## Why it exists
+
+Owning a netblock is not the same as being authorized to test it. In Lab 4 the target's registered `/24` is bigger than the authorized `/25`, and the tool shows which addresses fall in the gap.

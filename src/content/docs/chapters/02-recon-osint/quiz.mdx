@@ -1,0 +1,22 @@
+---
+title: "Quiz"
+kind: quiz
+sidebar:
+  order: 900
+---
+import Quiz from '@components/Quiz.astro';
+
+Score 70% or more to mark this quiz as passed. Explanations appear after you check your answers.
+
+<Quiz questions={[
+  { q: 'Which of these is passive reconnaissance?', options: ['Running a port scan against the target', 'Searching certificate transparency logs for its hostnames', 'Requesting its login page and trying passwords', 'Sending a DNS query directly to its name server'], answer: 1, explain: 'Certificate logs are public records, so you learn without sending traffic to the target. The other options touch the target.' },
+  { q: 'A client registered a /24 but authorized testing only a /25 inside it. You find a host in the other half. What do you do?', options: ['Test it, since the client owns it', 'Test it quietly', 'Stop and ask, because it is outside the authorized scope', 'Test it only with safe tools'], answer: 2, explain: 'Ownership is not authorization. Scope comes from the signed scope document, and uncertainty means asking.' },
+  { q: 'What does a successful AXFR give an attacker?', options: ['A password list', 'A complete copy of the DNS zone', 'Shell access to the name server', 'Only the MX records'], answer: 1, explain: 'A zone transfer returns every record in the zone, which is a full host inventory. It should be limited to secondary servers.' },
+  { q: 'Why must a DNS brute-forcer test for wildcard records first?', options: ['Wildcards make queries slower', 'If every name resolves, guesses look found but are false positives', 'Wildcards block brute force entirely', 'They change the record type'], answer: 1, explain: 'With a wildcard, nonsense names resolve too. Compare answers against a random-name probe and ignore the matches.' },
+  { q: 'Your brute-forcer reports 0 hosts found because the DNS server was down. What went wrong in the tool?', options: ['Nothing, the target has no hosts', 'It treated a timeout as "does not exist"', 'The wordlist was too short', 'DNS does not support brute force'], answer: 1, explain: 'NXDOMAIN means no such name, but a timeout means unknown. Tools must fail loudly instead of reporting a false negative.' },
+  { q: 'A CNAME points at a service that no longer exists. This is a candidate for:', options: ['Zone transfer', 'Subdomain takeover', 'Cache poisoning', 'SQL injection'], answer: 1, explain: 'If someone else can claim the abandoned service name, they control content served from your subdomain.' },
+  { q: 'Why can certificate transparency logs reveal hostnames that are not in public DNS?', options: ['They scan the internet', 'Every publicly trusted certificate is logged, including its hostnames', 'They copy DNS zones', 'They record all web traffic'], answer: 1, explain: 'Certificate authorities log issued certificates publicly, so any hostname placed on a public certificate becomes searchable.' },
+  { q: 'What is robots.txt?', options: ['An access control mechanism', 'A request to well-behaved crawlers, which also lists paths the owner wants hidden', 'A firewall rule file', 'A list of banned users'], answer: 1, explain: 'It is only a request. It does not block anyone, and it advertises exactly what the owner would rather not be indexed.' },
+  { q: 'You find a username and password in a public code repository during recon. What should you do?', options: ['Test it on the login page', 'Report it as a finding and do not use it', 'Share it with the team', 'Ignore it'], answer: 1, explain: 'Using a leaked credential is active, needs explicit authorization, and could cross legal lines. Report it.' },
+  { q: 'Three public staff emails all use first.last@company.test. For another employee, first.last@company.test is best described as:', options: ['A verified address', 'A candidate that stays unverified until checked within scope', 'A guaranteed fact', 'Out of scope by default'], answer: 1, explain: 'A pattern gives a strong guess, not a fact. Keep inference and evidence separate in your notes and report.' },
+]} />

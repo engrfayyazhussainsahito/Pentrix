@@ -1,0 +1,31 @@
+---
+title: ExifTool
+description: Read and remove metadata from images, documents, and many other file types.
+kind: tool
+---
+
+| | |
+|---|---|
+| **License** | Same terms as Perl (Artistic License or GPL) |
+| **Source** | [github.com/exiftool/exiftool](https://github.com/exiftool/exiftool) |
+| **Live demo** | None (installable tool) |
+| **Used in** | Chapter 2 lab 6 |
+
+## Install
+
+```bash
+sudo apt install libimage-exiftool-perl
+brew install exiftool
+```
+
+## Cheat sheet
+
+| Goal | Command |
+|---|---|
+| Everything in a file | `exiftool file.jpg` |
+| Chosen tags | `exiftool -Artist -GPSPosition file.jpg` |
+| Documents | `exiftool -Creator -LastModifiedBy -Company report.docx` |
+| Remove all metadata from a copy | `cp a.jpg b.jpg && exiftool -all= -overwrite_original b.jpg` |
+| Recurse over a folder | `exiftool -r -GPSPosition folder/` |
+
+Always strip a **copy** and check the result. Metadata removal is also a defensive step before publishing files, and many sites strip it on upload but not all.

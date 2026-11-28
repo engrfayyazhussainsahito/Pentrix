@@ -1,0 +1,109 @@
+---
+title: "Lab 6: File metadata"
+kind: lab
+difficulty: beginner
+minutes: 35
+sidebar:
+  order: 106
+---
+import LabMeta from '@components/LabMeta.astro';
+import LabScope from '@components/LabScope.astro';
+import Hint from '@components/Hint.astro';
+import Solution from '@components/Solution.astro';
+import Defensive from '@components/Defensive.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+<LabMeta env="none" />
+<LabScope />
+
+## Setup
+
+Files are in `labs/02-recon-osint/lab-06/`. The generator writes two **fictional** files that look innocent: a team photo and a Word report. Install [ExifTool](/tools-hub/exiftool/) and Pillow.
+
+```bash
+cd labs/02-recon-osint/lab-06
+pip install pillow
+python3 gen_files.py
+```
+
+You should see `wrote team_photo.jpg and Q1_report.docx`.
+
+## Objective
+
+Extract what each file reveals about people, software, systems, and places, then remove it safely.
+
+## Walkthrough
+
+1. **Photo.** Run `exiftool team_photo.jpg`. Note the camera, software, artist, date, and any GPS fields.
+2. **Convert the GPS** reading to decimal degrees: degrees plus minutes divided by 60 plus seconds divided by 3600. Where is it?
+3. **Document.** Run `exiftool Q1_report.docx`. Note the creator, last modifier, description, company, and application version.
+4. **No ExifTool?** Read the same data with Python: a `.docx` file is a ZIP archive, and the properties live in `docProps/core.xml` and `docProps/app.xml`.
+5. **Infer.** What username style do the artist and last-modifier fields suggest? What internal path is leaked, and what does it tell you?
+6. **Strip a copy** of the photo and verify: `cp team_photo.jpg clean.jpg && exiftool -all= -overwrite_original clean.jpg`, then inspect `clean.jpg` again.
+
+## Hints
+
+<Hint n={1}>The GPS fields come in degrees, minutes, and seconds, with N/S and E/W reference letters.</Hint>
+<Hint n={2}>Two different fields in the Word file name two different people or accounts.</Hint>
+<Hint n={3}>The description field contains something that looks like a Windows network path.</Hint>
+
+## Solution
+
+<Solution>
+
+```python
+import xml.etree.ElementTree as ET
+import zipfile
+from PIL import Image
+
+# --- JPEG
+exif = Image.open("team_photo.jpg").getexif()
+gps = exif.get_ifd(0x8825)
+dms = lambda t: t[0] + t[1] / 60 + t[2] / 3600
+lat = dms(gps[2]) * (1 if gps[1] == "N" else -1)
+lon = dms(gps[4]) * (1 if gps[3] == "E" else -1)
+print("Camera:", exif[0x010F], exif[0x0110], "| Software:", exif[0x0131], "| Artist:", exif[0x013B])
+print("Taken:", exif[0x0132], f"| GPS: {lat:.4f}, {lon:.4f}")
+
+# --- DOCX
+ns = {"dc": "http://purl.org/dc/elements/1.1/", "cp": "http://schemas.openxmlformats.org/package/2006/metadata/core-properties"}
+with zipfile.ZipFile("Q1_report.docx") as z:
+    core = ET.fromstring(z.read("docProps/core.xml"))
+    app = ET.fromstring(z.read("docProps/app.xml"))
+print("Author:", core.findtext("dc:creator", namespaces=ns), "| Last modified by:", core.findtext("cp:lastModifiedBy", namespaces=ns))
+print("Description:", core.findtext("dc:description", namespaces=ns))
+print("App:", app[0].text, app[1].text, "| Company:", app[2].text)
+```
+
+Output:
+
+```text
+Camera: Pixelphone PX-9 Pro | Software: PX Camera 4.2.1 | Artist: dwhitfield
+Taken: 2026:02:14 17:42:09 | GPS: 48.8584, 2.2945
+Author: Dana Whitfield | Last modified by: svc-finance
+Description: Draft saved from \\fileserver01\finance\Q1-drafts
+App: Microsoft Office Word 16.0000 | Company: Acme Lab Corp
+```
+
+What the files reveal:
+
+- **Photo:** camera `Pixelphone PX-9 Pro`, software `PX Camera 4.2.1`, taken 2026-02-14 at 17:42, artist `dwhitfield`, and GPS at `48.8584, 2.2945`. That is a public landmark here, but in real life it could be an office, a home, or a visit to a client site.
+- **Document:** created by `Dana Whitfield` but last modified by `svc-finance`, a service-style account. Together with the artist field, the names suggest usernames built as first initial plus surname (`dwhitfield`), and a service account naming pattern (`svc-`). The description leaks a share path, `\\fileserver01\finance\Q1-drafts`, which gives you a server name and folder structure. The company and application fields show it was made with Microsoft Word 16.0.
+- **Stripping:** after `exiftool -all=`, no GPS or artist tags remain.
+
+Useful but unverified: these are **leads**. The username format is a guess until tested within scope, and the server name tells you where to look, not that you may access it.
+
+</Solution>
+
+## Defensive takeaways
+
+<Defensive>
+
+- Strip metadata from files before publishing them (ExifTool, or Word's Inspect Document, or export to a flattened PDF), then check the result.
+- Many social platforms remove photo location data on upload, but not all do, so do not rely on it.
+- Do not let real usernames, server names, or paths appear in document properties. Use generic templates.
+- Turn off location tagging in camera apps for work photos.
+
+</Defensive>
+
+<CompleteButton label="Mark lab complete" />

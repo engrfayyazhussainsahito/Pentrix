@@ -1,0 +1,34 @@
+---
+title: dnspython
+description: Python library for DNS queries, zone parsing, and zone transfers.
+kind: tool
+---
+
+| | |
+|---|---|
+| **License** | ISC |
+| **Source** | [github.com/rthalley/dnspython](https://github.com/rthalley/dnspython) |
+| **Live demo** | None (library) |
+| **Used in** | Chapter 2 lab 2 |
+
+## Install
+
+```bash
+pip install dnspython
+```
+
+## Example: query one server only
+
+```python
+import dns.resolver
+
+r = dns.resolver.Resolver(configure=False)
+r.nameservers = ["127.0.0.1"]
+r.port = 5353
+r.lifetime = 2.0
+print([a.to_text() for a in r.resolve("www.acme-lab.test", "A")])
+```
+
+## Handling results correctly
+
+`NXDOMAIN` and `NoAnswer` mean the name or record does not exist. `Timeout` means you do not know, so never treat it as "does not exist". A tool that does will quietly report "nothing found" when the server is simply down.

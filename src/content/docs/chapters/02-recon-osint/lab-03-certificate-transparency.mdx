@@ -1,0 +1,95 @@
+---
+title: "Lab 3: Certificate transparency"
+kind: lab
+difficulty: beginner
+minutes: 40
+sidebar:
+  order: 103
+---
+import LabMeta from '@components/LabMeta.astro';
+import LabScope from '@components/LabScope.astro';
+import Hint from '@components/Hint.astro';
+import Solution from '@components/Solution.astro';
+import Defensive from '@components/Defensive.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+<LabMeta env="none" />
+<LabScope />
+
+## Setup
+
+Files are in `labs/02-recon-osint/lab-03/`. `ct_sample.json` holds 12 fictional certificate records for `acme-lab.test` in the same shape a public CT search site returns (`common_name`, `name_value` with one hostname per line, validity dates). You need [jq](/tools-hub/jq/). Treat "today" as **2026-03-12**.
+
+```bash
+cd labs/02-recon-osint/lab-03
+jq '.[0]' ct_sample.json
+```
+
+## Objective
+
+Build a list of every hostname the certificates reveal, find the ones the DNS zone from Lab 1 did not show, and spot neglected certificates.
+
+## Walkthrough
+
+1. **Unique hostnames.** Split each `name_value` on newlines, drop wildcard entries, and deduplicate. How many hostnames are there?
+2. **Compare with DNS.** The zone transfer in Lab 1 revealed these names: `acme-lab.test`, `ns1`, `www`, `mail`, `dev`, `staging`, `vpn`, `jenkins`, `db-old`, `shop`, `sip` (all under `acme-lab.test`). Which certificate hostnames are **not** in that list?
+3. **Expired certificates.** Which certificates had expired by 2026-03-12? Is each one a real concern?
+4. **Expiring soon.** Which expires within the next 14 days?
+5. **Wildcards.** Is there a wildcard certificate, and is it current?
+6. **Newest activity.** Which three certificates were issued most recently?
+7. **Optional, on a domain you own only.** Compare with a real CT search for your own domain, for example `curl -s 'https://crt.sh/?q=%25.yourdomain.example&output=json' | jq -r '.[].name_value' | sort -u`.
+
+## Hints
+
+<Hint n={1}>`jq -r '.[].name_value | split("\n")[]' ct_sample.json` prints one hostname per line.</Hint>
+<Hint n={2}>`sort -u` deduplicates, `grep -v '^\*'` drops wildcards, and `comm -23 a.txt b.txt` shows lines only in the first sorted file.</Hint>
+<Hint n={3}>Dates are ISO strings, so `jq` can compare them with `<` and `>=` directly.</Hint>
+
+## Solution
+
+<Solution>
+
+```bash
+# 1. unique hostnames
+jq -r '.[].name_value | split("\n")[]' ct_sample.json | sort -u | grep -v '^\*' > ct_names.txt
+wc -l < ct_names.txt                                   # 16
+
+# 2. names not in the DNS zone
+printf '%s\n' acme-lab.test ns1.acme-lab.test www.acme-lab.test mail.acme-lab.test dev.acme-lab.test \
+  staging.acme-lab.test vpn.acme-lab.test jenkins.acme-lab.test db-old.acme-lab.test shop.acme-lab.test \
+  sip.acme-lab.test | sort > zone_names.txt
+comm -23 ct_names.txt zone_names.txt
+
+# 3. expired as of 2026-03-12
+jq -r '.[] | select(.not_after < "2026-03-12") | "\(.id) \(.common_name) expired \(.not_after[0:10])"' ct_sample.json
+
+# 4. expiring within 14 days
+jq -r '.[] | select(.not_after >= "2026-03-12" and .not_after < "2026-03-27") | "\(.id) \(.common_name) \(.not_after[0:10])"' ct_sample.json
+
+# 6. newest three
+jq -r 'sort_by(.not_before) | reverse | .[0:3][] | "\(.not_before[0:10]) \(.common_name)"' ct_sample.json
+```
+
+1. **16 unique hostnames** (including the apex `acme-lab.test`).
+2. **Nine hostnames are in the certificates but not in the DNS zone:** `hr.intranet`, `imap`, `intranet`, `old-erp`, `payroll.intranet`, `smtp`, `test-api`, `test-api-v2`, and `vendor-portal` (all under `acme-lab.test`). These are leads that a zone transfer alone would never have shown, including names such as `payroll.intranet` and `old-erp` that hint at sensitive internal systems.
+3. **Expired:** id 1002 (`*.acme-lab.test`, 2026-02-02), 1006 (`jenkins`, 2025-12-01), 1008 (`old-erp`, 2023-06-01), and 1012 (`www`, 2026-01-08). Not all are problems: 1012 was replaced by the newer `www` certificate 1001, so it is just history. The expired `jenkins` certificate and the very old `old-erp` certificate suggest neglected or abandoned systems worth checking. The expired wildcard raises the question of whether a replacement exists.
+4. **Expiring soon:** id 1005, `vpn.acme-lab.test`, on 2026-03-15. A lapsing VPN certificate is both an operational risk for the client and a hint about how well it is maintained.
+5. **Wildcard:** id 1002 (`*.acme-lab.test`), expired on 2026-02-02. Wildcards hide how many hosts really exist, which is why the individual certificates matter.
+6. **Newest:** `test-api` (2026-03-05), `mail` (2026-03-01), and `staging` (2026-02-21).
+
+Important caveat: a hostname in a certificate is a **lead, not proof** that a server is running or reachable. It must be verified, within scope, before you rely on it.
+
+</Solution>
+
+## Defensive takeaways
+
+<Defensive>
+
+- Assume every hostname on a public certificate is public. Do not put sensitive names (`payroll`, `hr`, `internal`) on them where you can avoid it.
+- Use a private certificate authority for internal-only systems.
+- Track certificate expiry, and retire certificates and DNS records for decommissioned hosts.
+- Monitor CT logs for your own domains. Unexpected issuance can reveal shadow IT or a compromised account.
+
+</Defensive>
+
+<CompleteButton label="Mark lab complete" />

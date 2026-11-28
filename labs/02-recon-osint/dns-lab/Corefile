@@ -1,0 +1,16 @@
+# acme-lab.test: zone transfers are allowed to anyone (the intentional misconfiguration for Lab 1).
+acme-lab.test:53 {
+    file /zones/acme-lab.test.db
+    transfer {
+        to *
+    }
+    log
+    errors
+}
+
+# wild-lab.test: zone transfers are NOT configured (refused), and a wildcard record exists (Lab 2).
+wild-lab.test:53 {
+    file /zones/wild-lab.test.db
+    log
+    errors
+}

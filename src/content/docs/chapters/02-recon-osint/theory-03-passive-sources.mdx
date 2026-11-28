@@ -1,0 +1,64 @@
+---
+title: "Theory 3: Passive data sources"
+description: "Registration records, certificate transparency, search operators, internet-wide scan data, archives, and code hosting."
+kind: theory
+minutes: 45
+labs:
+  - lab-03-certificate-transparency
+  - lab-04-rdap-and-scope
+  - lab-08-search-operators
+sidebar:
+  order: 13
+---
+import Diagram from '@components/Diagram.astro';
+
+Passive sources let you learn a lot without sending a single packet to the target.
+
+## Registration data: WHOIS and RDAP
+
+Domain and address registries publish who registered what. **WHOIS** is the older text protocol. **RDAP** is its JSON-based successor (specified in RFCs 9082 and 9083), which is easier to parse. For a domain you can usually learn the registrar, creation and expiry dates, and name servers. Since privacy regulation took hold, personal contact details are often redacted. For an IP address, the record gives the **netblock** (start and end address), a network name, and an abuse contact. Netblocks suggest where a target's infrastructure lives, but, as the scope chapter above stressed, they are not authorization.
+
+## Certificate transparency
+
+Public certificate authorities log every certificate they issue to public, append-only **certificate transparency (CT) logs**, and major browsers expect certificates to appear in them. That is excellent for security and a gift to reconnaissance: every hostname on a publicly trusted certificate becomes searchable, including names that never appeared in public DNS. Search sites such as crt.sh make the logs queryable by domain.
+
+What to look for:
+
+- **Hostnames you did not know**, especially `intranet`, `payroll`, `test`, or `old-erp` style names.
+- **Wildcard certificates** (`*.example.test`), which hide how many hosts really exist.
+- **Expired or soon-to-expire certificates**, which hint at forgotten or neglected systems.
+- **Issuance dates**, which show when something new appeared.
+
+<Diagram caption="Why CT logs expose hostnames." code={`flowchart LR
+  A[Admin requests certificate for payroll.example.test] --> B[Certificate authority issues it]
+  B --> C[Certificate is written to public CT logs]
+  C --> D[Anyone can search the logs]
+  D --> E[Hostname discovered without touching the target]`} />
+
+## Search engines and operators
+
+Search engines index far more than organizations intend. Operators narrow results: `site:` (a domain), `filetype:` (an extension), `intitle:` (page title), `inurl:` (URL text), quotes for exact phrases, and `-` to exclude. Combined, they find exposed documents, login pages, and directory listings. Collections such as the Google Hacking Database catalogue useful patterns. Remember that you are only reading what is already public, and that results may include other people's data: collect what your scope requires and no more.
+
+## Internet-wide scan data
+
+Services such as Shodan and Censys continuously scan the public internet and record what answers: open ports, banners, certificates. You can see an organization's exposed services without scanning it yourself. The data is a snapshot and can be stale or wrong.
+
+## Archives and code hosting
+
+Web archives such as the Wayback Machine keep old copies of pages, which may show removed content, old endpoints, or previous staff. Code hosting sites often hold public repositories, gists, and issue threads where developers accidentally paste internal hostnames, configuration, or credentials. Treat any credential you find as a **finding to report**, never as something to try.
+
+## Breach data
+
+Credentials from past breaches circulate publicly. Using them against a target's systems is active, authorization-dependent, and legally sensitive, so most engagements handle it under explicit rules or not at all. Never use breached credentials outside a signed scope that names them.
+
+## Defender's view
+
+- Review what your certificates, search results, and repositories reveal. Search for yourself first.
+- Use wildcard or internal certificate authorities carefully, and avoid putting sensitive names on public certificates.
+- Scan your own repositories for secrets before attackers do, and rotate anything that leaks.
+
+## Practice this
+
+- [Lab 3: Certificate transparency](/chapters/02-recon-osint/lab-03-certificate-transparency/) mines certificate records for hidden hosts.
+- [Lab 4: RDAP and scope](/chapters/02-recon-osint/lab-04-rdap-and-scope/) reads registration data and checks scope.
+- [Lab 8: Search operators](/chapters/02-recon-osint/lab-08-search-operators/) builds a mini search engine that implements the operators.

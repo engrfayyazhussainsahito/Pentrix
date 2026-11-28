@@ -1,0 +1,32 @@
+[
+  {
+    "id": "J1",
+    "title": "Cloud Engineer",
+    "posted": "2026-01-12",
+    "text": "Run production workloads on AWS (EKS). Terraform for infrastructure as code. Jenkins pipelines. Single sign-on through Okta."
+  },
+  {
+    "id": "J2",
+    "title": "Systems Administrator (Windows)",
+    "posted": "2026-01-30",
+    "text": "Administer Active Directory, Windows Server 2016 and VMware vSphere 6.7. Experience with on-premises Exchange required."
+  },
+  {
+    "id": "J3",
+    "title": "SOC Analyst",
+    "posted": "2026-02-08",
+    "text": "Monitor alerts in Splunk and CrowdStrike Falcon. Work with our Palo Alto firewalls. Shift work."
+  },
+  {
+    "id": "J4",
+    "title": "ERP Developer",
+    "posted": "2025-12-02",
+    "text": "Customise Oracle E-Business Suite 12.2 using PL/SQL. Support finance users."
+  },
+  {
+    "id": "J5",
+    "title": "DevOps Engineer",
+    "posted": "2026-02-20",
+    "text": "Containers with Docker and Kubernetes. We are migrating CI from Jenkins to GitLab."
+  }
+]

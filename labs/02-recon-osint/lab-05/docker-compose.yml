@@ -1,0 +1,11 @@
+# Chapter 2, Lab 5: an intentionally leaky fictional website. Reachable from this machine only.
+name: pb-ch02-lab05
+services:
+  web:
+    image: nginx:1.27.5-alpine
+    ports:
+      - "127.0.0.1:8082:80"
+    volumes:
+      - ./site:/usr/share/nginx/html:ro
+      - ./default.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: "no"

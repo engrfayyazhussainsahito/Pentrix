@@ -1,0 +1,15 @@
+# Chapter 2, Labs 1 and 2: a fictional authoritative DNS server for acme-lab.test and wild-lab.test.
+# The .test TLD is reserved (RFC 6761) and never resolves on the real internet.
+# Reachable from this machine only, on port 5353 (UDP and TCP; zone transfers use TCP).
+name: pb-ch02-dns
+services:
+  dns:
+    image: coredns/coredns:1.11.1
+    command: ["-conf", "/Corefile"]
+    ports:
+      - "127.0.0.1:5353:53/udp"
+      - "127.0.0.1:5353:53/tcp"
+    volumes:
+      - ./Corefile:/Corefile:ro
+      - ./zones:/zones:ro
+    restart: "no"

@@ -1,0 +1,161 @@
+---
+title: "Lab 7: Target profile from public data"
+kind: lab
+difficulty: intermediate
+minutes: 60
+sidebar:
+  order: 107
+---
+import LabMeta from '@components/LabMeta.astro';
+import LabScope from '@components/LabScope.astro';
+import Hint from '@components/Hint.astro';
+import Solution from '@components/Solution.astro';
+import Defensive from '@components/Defensive.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+<LabMeta env="none" />
+<LabScope />
+
+## Setup
+
+Files are in `labs/02-recon-osint/lab-07/`: three JSON files of **fictional** public information about Acme Lab Corp. `job_postings.json` (5 job ads), `staff.json` (8 people with their public source), and `public_posts.json` (5 posts, a forum question, a conference abstract, a press release, and a code repository README).
+
+```bash
+cd labs/02-recon-osint/lab-07
+python3 -c "import json;print(len(json.load(open('staff.json'))))"
+```
+
+You should see `8`. Python 3 only.
+
+## Objective
+
+Produce a short, evidence-based profile: the likely email format, the technology in use with the number of independent sources behind each item, internal names leaked publicly, and the people in IT and security roles. Rate your confidence.
+
+## Walkthrough
+
+1. **Email format.** Three staff have public addresses. What format do they share? Write code that confirms it, then generates **candidate** addresses for the others.
+2. **Technology inventory.** Search the job ads and posts for a list of technologies. For each, count how many separate sources mention it and note which.
+3. **Leaked names.** Use a regular expression to find hostnames and domains under `acme-lab.test` and `acme-lab.local` in the posts, **excluding email addresses**.
+4. **People.** Which staff have IT or security roles?
+5. **Confidence.** Mark each finding high, medium, or low confidence and say why.
+6. **Write a five-line summary** for the client, separating evidence from inference.
+
+## Hints
+
+<Hint n={1}>Compare each known address with `first.last@acme-lab.test` built from the person's name.</Hint>
+<Hint n={2}>Use a dictionary mapping each technology to a list of source ids.</Hint>
+<Hint n={3}>The internal Active Directory domain does not have a subdomain label in front of it, so a pattern requiring one will miss it. A negative look-behind for the `@` character keeps email addresses out.</Hint>
+
+## Solution
+
+<Solution>
+
+```python
+import json
+import re
+from collections import defaultdict
+
+jobs = json.load(open("job_postings.json"))
+staff = json.load(open("staff.json"))
+posts = json.load(open("public_posts.json"))
+
+# 1. Email format, inferred from the three addresses that are public
+known = [s for s in staff if s["public_email"]]
+pattern_ok = all(s["public_email"] == f'{s["name"].split()[0].lower()}.{s["name"].split()[-1].lower()}@acme-lab.test' for s in known)
+print(f"Email format first.last@acme-lab.test fits {len(known)}/{len(known)} known addresses: {pattern_ok}")
+print("Candidate addresses (unverified guesses):")
+for s in staff:
+    if not s["public_email"]:
+        print(f'  {s["name"].split()[0].lower()}.{s["name"].split()[-1].lower()}@acme-lab.test  ({s["title"]})')
+
+# 2. Technology inventory with evidence
+TECH = ["AWS", "EKS", "Kubernetes", "Terraform", "Jenkins", "GitLab", "Okta", "Active Directory", "Windows Server 2016",
+        "VMware", "Exchange", "Splunk", "CrowdStrike", "Palo Alto", "Oracle E-Business Suite", "Docker"]
+evidence = defaultdict(list)
+for j in jobs:
+    for t in TECH:
+        if t.lower() in j["text"].lower(): evidence[t].append(f'job {j["id"]}')
+for p in posts:
+    for t in TECH:
+        if t.lower() in p["text"].lower(): evidence[t].append(f'post {p["id"]}')
+print("\nTechnology (number of independent sources):")
+for t, ev in sorted(evidence.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+    print(f"  {t:24} {len(ev)}  {', '.join(ev)}")
+
+# 3. Leaked internal names
+names = set()
+for p in posts:
+    names |= set(re.findall(r"(?<![@\w.-])(?:[a-z0-9-]+\.)*acme-lab\.(?:test|local)\b", p["text"]))
+print("\nInternal names mentioned publicly:", ", ".join(sorted(names)))
+
+# 4. People worth a closer look (IT and security roles)
+print("\nIT/security-related people:")
+for s in staff:
+    if re.search(r"information|IT |system|SOC|cloud", s["title"], re.I):
+        print(f'  {s["name"]:15} {s["title"]}')
+```
+
+Output:
+
+```text
+Email format first.last@acme-lab.test fits 3/3 known addresses: True
+Candidate addresses (unverified guesses):
+  marcus.boyd@acme-lab.test  (Chief Information Officer)
+  sofia.reyes@acme-lab.test  (IT Manager)
+  dana.whitfield@acme-lab.test  (Finance Analyst)
+  tomas.ruiz@acme-lab.test  (Systems Administrator)
+  priya.nair@acme-lab.test  (HR Manager)
+
+Technology (number of independent sources):
+  AWS                      2  job J1, post P1
+  EKS                      2  job J1, post P3
+  Exchange                 2  job J2, post P2
+  Jenkins                  2  job J1, job J5
+  Kubernetes               2  job J5, post P3
+  Okta                     2  job J1, post P4
+  Windows Server 2016      2  job J2, post P2
+  Active Directory         1  job J2
+  CrowdStrike              1  job J3
+  Docker                   1  job J5
+  GitLab                   1  job J5
+  Oracle E-Business Suite  1  job J4
+  Palo Alto                1  job J3
+  Splunk                   1  job J3
+  Terraform                1  job J1
+  VMware                   1  job J2
+
+Internal names mentioned publicly: acme-lab.local, build.acme-lab.test, vpn.acme-lab.test
+
+IT/security-related people:
+  Rahul Menon     Cloud Engineer
+  Li Chen         SOC Analyst
+  Marcus Boyd     Chief Information Officer
+  Sofia Reyes     IT Manager
+  Tomas Ruiz      Systems Administrator
+```
+
+Confidence and reasoning:
+
+- **Email format `first.last@acme-lab.test`: high.** It fits all three independent public addresses. The five candidate addresses are still **unverified guesses**.
+- **AWS/EKS/Kubernetes, Okta, Jenkins, Windows Server 2016, and Exchange: medium to high.** Each appears in two independent sources (a job ad and a post or ad). Jenkins appears twice, and one posting says the company is migrating to GitLab, so the build environment is in transition.
+- **Technologies seen once (Splunk, CrowdStrike, Palo Alto, Oracle E-Business Suite, VMware, Terraform, Docker): low to medium.** Single-source job-ad mentions are plausible, but unconfirmed.
+- **`acme-lab.local`: high value, medium confidence.** A staff member mentioned it on a public forum, and it is an internal Active Directory naming style. That matters later in Chapter 10.
+- **`build.acme-lab.test` and `vpn.acme-lab.test`:** exposed in a public repository README and a conference abstract. They are leads to verify within scope.
+- **People:** five staff have IT or security roles. The CIO and IT Manager are decision makers, while the sysadmin and cloud engineer are likely to hold privileged access. In a real engagement you would include individuals only if the rules of engagement allow it.
+
+A fair client summary: *Acme Lab uses AWS/Kubernetes with Okta and an on-premises Windows/Exchange estate; it is moving builds from Jenkins to GitLab; internal names (`acme-lab.local`, `build`, `vpn`) leak through public posts; staff emails follow `first.last@`; a public repo README names an internal build host and points at a credentials file.*
+
+</Solution>
+
+## Defensive takeaways
+
+<Defensive>
+
+- Job ads and conference talks reveal your stack. Decide deliberately how much detail is useful to recruit, and how much helps an attacker.
+- Teach staff not to post internal hostnames, domains, or error messages in public forums and code hosting.
+- Run this exercise on your own organization regularly. You will be surprised.
+- Treat predictable email formats as a given and defend with mail filtering and awareness rather than secrecy.
+
+</Defensive>
+
+<CompleteButton label="Mark lab complete" />

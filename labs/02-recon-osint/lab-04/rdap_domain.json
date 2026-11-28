@@ -1,0 +1,23 @@
+{
+  "objectClassName": "domain",
+  "ldhName": "acme-lab.test",
+  "handle": "LAB-DOM-0001",
+  "status": ["client transfer prohibited"],
+  "nameservers": [
+    { "objectClassName": "nameserver", "ldhName": "ns1.acme-lab.test" },
+    { "objectClassName": "nameserver", "ldhName": "ns2.acme-lab.test" }
+  ],
+  "events": [
+    { "eventAction": "registration", "eventDate": "2014-06-02T09:15:00Z" },
+    { "eventAction": "last changed", "eventDate": "2025-05-20T11:02:00Z" },
+    { "eventAction": "expiration", "eventDate": "2026-06-02T09:15:00Z" }
+  ],
+  "entities": [
+    { "objectClassName": "entity", "roles": ["registrar"],
+      "vcardArray": ["vcard", [["version", {}, "text", "4.0"], ["fn", {}, "text", "Example Registrar Inc. (fictional)"]]] },
+    { "objectClassName": "entity", "roles": ["registrant"],
+      "vcardArray": ["vcard", [["version", {}, "text", "4.0"], ["fn", {}, "text", "REDACTED FOR PRIVACY"]]] },
+    { "objectClassName": "entity", "roles": ["technical"],
+      "vcardArray": ["vcard", [["version", {}, "text", "4.0"], ["fn", {}, "text", "Hostmaster Team"], ["email", {}, "text", "hostmaster@acme-lab.test"]]] }
+  ]
+}

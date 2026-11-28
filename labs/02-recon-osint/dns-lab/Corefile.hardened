@@ -1,0 +1,15 @@
+# Lab 1 fix: only the secondary name server may transfer the zone.
+acme-lab.test:53 {
+    file /zones/acme-lab.test.db
+    transfer {
+        to 10.10.0.3
+    }
+    log
+    errors
+}
+
+wild-lab.test:53 {
+    file /zones/wild-lab.test.db
+    log
+    errors
+}

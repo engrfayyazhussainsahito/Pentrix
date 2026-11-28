@@ -1,0 +1,67 @@
+---
+title: "Theory 2: DNS reconnaissance"
+description: "Record types, zone transfers, brute force, wildcards, and dangling CNAMEs."
+kind: theory
+minutes: 45
+labs:
+  - lab-01-zone-transfer
+  - lab-02-subdomain-brute-force
+sidebar:
+  order: 12
+---
+import Diagram from '@components/Diagram.astro';
+
+DNS is the phone book of an organization, and it often lists more than its owners realize. Names such as `jenkins`, `vpn`, `staging`, and `db-old` tell you what exists, what it does, and sometimes what was forgotten.
+
+## Records that matter
+
+| Type | Meaning | Recon value |
+|---|---|---|
+| `A` / `AAAA` | Name to IPv4 / IPv6 address | Targets and netblocks |
+| `CNAME` | Alias to another name | Third-party services, dangling aliases |
+| `MX` | Mail servers | Mail provider and infrastructure |
+| `NS` | Authoritative name servers | Who to ask, who hosts DNS |
+| `TXT` | Free text | SPF (allowed mail senders), DMARC policy, verification tokens that name SaaS vendors |
+| `SOA` | Zone metadata | Contact, serial number |
+| `SRV` | Service location | Hidden services such as SIP or LDAP |
+| `PTR` | Address to name | Reverse mapping |
+
+## Zone transfers
+
+A **zone transfer** (`AXFR`) copies a whole zone from a primary name server to a secondary, over TCP. It is meant for authorized secondaries only. If the server answers anyone, one command returns every record in the zone, which is a complete host inventory. Lab 1 shows this, and the fix: allow transfers only from named secondary servers, ideally authenticated (for example with TSIG).
+
+## Brute force and its limits
+
+When a transfer is refused, guess names from a wordlist and see which resolve. It is simple and effective, but three problems recur:
+
+- **Wildcard records.** If `*.example.test` resolves, every guess "exists". Detect this first by resolving a random name, then ignore answers matching the wildcard address.
+- **Incomplete coverage.** You only find names in your wordlist. Underscore records such as `_sip._tcp` and names no one thought to guess are missed.
+- **Timeouts are not answers.** `NXDOMAIN` means "no such name". A timeout means "I do not know". A tool that treats both as "not found" silently produces false negatives.
+
+<Diagram caption="Resolving one guessed name against a target's name server." code={`sequenceDiagram
+  participant T as Your tool
+  participant N as Target name server
+  T->>N: A? vault.example.test
+  alt name exists
+    N->>T: A 10.10.1.77
+  else name does not exist
+    N->>T: NXDOMAIN
+  else server unreachable
+    T->>T: timeout, result unknown
+  end`} />
+
+## Dangling CNAMEs
+
+A `CNAME` pointing at a service that no longer exists (a retired CDN endpoint, a deleted cloud site) is a **subdomain takeover** candidate: if anyone can claim that service name, they control content served from your domain. In Lab 1 you will meet `shop`, whose target no longer resolves. Notice it is also invisible to a simple `A` lookup, because following the alias ends in `NXDOMAIN`.
+
+## Defender's view
+
+- Restrict zone transfers and review who can request them.
+- Remove DNS records when you decommission a service, before releasing the underlying resource.
+- Avoid descriptive internal names in public DNS, and consider split-horizon DNS (a separate internal view).
+- Watch your authoritative server for bursts of queries for names that do not exist.
+
+## Practice this
+
+- [Lab 1: Zone transfer](/chapters/02-recon-osint/lab-01-zone-transfer/) pulls a complete zone from a misconfigured server, then fixes it.
+- [Lab 2: Subdomain brute force](/chapters/02-recon-osint/lab-02-subdomain-brute-force/) builds a careful brute-forcer that handles wildcards and failures.

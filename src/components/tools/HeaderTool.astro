@@ -1,0 +1,31 @@
+<div class="pb-tool" data-headertool>
+  <label for="ht-in"><strong>Raw response headers</strong> (for example from <code>curl -I URL</code>)</label>
+  <textarea id="ht-in" spellcheck="false" autocomplete="off" placeholder="HTTP/1.1 200 OK&#10;Server: nginx/1.27.5&#10;..."></textarea>
+  <div class="pb-row"><button type="button" class="pb-btn" data-act="go">Analyze</button></div>
+  <ul data-out aria-live="polite" style="list-style:none;padding:0"></ul>
+  <p><small>Runs entirely in your browser. Results are guidance, not a full audit.</small></p>
+</div>
+<script>
+  import { analyze } from '../../../tools/browser/headers/headers.js';
+  const root = document.querySelector<HTMLElement>('[data-headertool]');
+  if (root) {
+    const input = root.querySelector<HTMLTextAreaElement>('#ht-in')!;
+    const out = root.querySelector<HTMLElement>('[data-out]')!;
+    root.querySelector('[data-act=go]')!.addEventListener('click', () => {
+      out.replaceChildren();
+      const findings = analyze(input.value);
+      const order = { fail: 0, warn: 1, info: 2, pass: 3 } as Record<string, number>;
+      for (const f of findings.sort((a, b) => order[a.level] - order[b.level])) {
+        const li = document.createElement('li');
+        li.style.margin = '0.4rem 0';
+        const tag = document.createElement('strong');
+        tag.textContent = `[${f.level.toUpperCase()}] `;
+        tag.style.color = f.level === 'pass' ? 'var(--pb-pass)' : f.level === 'fail' ? 'var(--pb-fail)' : f.level === 'warn' ? 'var(--pb-amber)' : 'inherit';
+        const t = document.createElement('span'); t.textContent = f.title;
+        li.append(tag, t);
+        if (f.detail) { const d = document.createElement('div'); d.textContent = f.detail; d.style.fontSize = 'var(--sl-text-sm)'; d.style.opacity = '0.85'; li.append(d); }
+        out.append(li);
+      }
+    });
+  }
+</script>

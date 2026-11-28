@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /admin-old/
+Disallow: /internal-docs/
+Disallow: /backup/
+Sitemap: http://127.0.0.1:8082/sitemap.xml

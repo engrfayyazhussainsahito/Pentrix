@@ -1,0 +1,33 @@
+---
+title: jq
+description: Command-line JSON processor.
+kind: tool
+---
+
+| | |
+|---|---|
+| **License** | MIT |
+| **Source** | [github.com/jqlang/jq](https://github.com/jqlang/jq) |
+| **Live demo** | None (installable tool) |
+| **Used in** | Chapter 2 labs 3 and 4 |
+
+## Install
+
+```bash
+sudo apt install jq
+brew install jq
+```
+
+## Cheat sheet
+
+| Goal | Command |
+|---|---|
+| Pretty-print | `jq . file.json` |
+| One field from each item | `jq -r '.[].common_name' file.json` |
+| Split a newline-separated field | `jq -r '.[].name_value \| split("\n")[]' file.json` |
+| Filter | `jq -r '.[] \| select(.not_after < "2026-03-12")' file.json` |
+| Build text from fields | `jq -r '.[] \| "\(.id) \(.common_name)"' file.json` |
+| Sort and slice | `jq 'sort_by(.not_before) \| reverse \| .[0:3]' file.json` |
+| Pass a variable | `jq --arg now "2026-03-12" '...'` |
+
+`-r` prints raw strings without quotes, which is what you want before piping into `sort | uniq`.

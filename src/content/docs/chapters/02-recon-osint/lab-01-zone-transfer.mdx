@@ -1,0 +1,119 @@
+---
+title: "Lab 1: Zone transfer"
+kind: lab
+difficulty: beginner
+minutes: 40
+sidebar:
+  order: 101
+---
+import LabMeta from '@components/LabMeta.astro';
+import LabScope from '@components/LabScope.astro';
+import Hint from '@components/Hint.astro';
+import Solution from '@components/Solution.astro';
+import Defensive from '@components/Defensive.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+<LabMeta env="docker" compose="labs/02-recon-osint/dns-lab/docker-compose.yml" />
+<LabScope />
+
+## Setup
+
+This starts a fictional authoritative DNS server for two made-up zones, `acme-lab.test` and `wild-lab.test`. The `.test` top-level domain is reserved and never resolves on the real internet, and the server listens only on your own machine (port 5353, UDP and TCP).
+
+```bash
+cd labs/02-recon-osint/dns-lab
+docker compose up -d
+dig @127.0.0.1 -p 5353 +short www.acme-lab.test A
+```
+
+You should see `acme-lab.test.` then `10.10.0.10`, because `www` is an alias of the apex name. You need [dig](/tools-hub/dig/) (Linux, macOS, or WSL).
+
+## Objective
+
+Obtain every record in `acme-lab.test` with one command, list what it reveals, then fix the misconfiguration and prove the fix works.
+
+## Walkthrough
+
+1. **Ask normal questions first.** Query `MX`, `NS`, and `TXT` for `acme-lab.test`. What mail server does it use, and what do the `TXT` records say?
+2. **Request the whole zone.**
+
+   ```bash
+   dig @127.0.0.1 -p 5353 acme-lab.test AXFR +noall +answer
+   ```
+
+3. **Build an inventory.** List every hostname, its type, and its value. Which names look like internal or forgotten systems? Which record points outside the organization?
+4. **Read the `TXT` records closely.** What network range does the SPF record reveal, and how strict is the DMARC policy?
+5. **Try the other zone.** Run the same transfer against `wild-lab.test`. What happens?
+6. **Fix it.** Compare `Corefile` and `Corefile.hardened`. Apply the hardened one and confirm the transfer is now refused:
+
+   ```bash
+   cp Corefile.hardened Corefile
+   docker compose restart dns
+   dig @127.0.0.1 -p 5353 acme-lab.test AXFR
+   dig @127.0.0.1 -p 5353 +short www.acme-lab.test A
+   ```
+
+7. **Answer:** Does normal name resolution still work after the fix? Why is that the right behaviour?
+
+## Hints
+
+<Hint n={1}>`AXFR` runs over TCP. If your `dig` prints `; Transfer failed.`, the server refused it.</Hint>
+<Hint n={2}>Names like `dev`, `staging`, `jenkins`, and `db-old` describe what a host is for.</Hint>
+<Hint n={3}>Look at the `shop` record's value. Does `decommissioned-cdn.test` sound like something that still exists?</Hint>
+<Hint n={4}>The `transfer` block in the Corefile controls who may copy the zone.</Hint>
+
+## Solution
+
+<Solution>
+
+The transfer returns 17 records (the SOA appears again at the end as the transfer terminator). Abridged to name, type, and value:
+
+```text
+acme-lab.test.            SOA    ns1.acme-lab.test. hostmaster.acme-lab.test. 2026031201 ...
+acme-lab.test.            NS     ns1.acme-lab.test.
+acme-lab.test.            A      10.10.0.10
+acme-lab.test.            MX     10 mail.acme-lab.test.
+acme-lab.test.            TXT    "v=spf1 ip4:10.10.0.0/24 -all"
+_dmarc.acme-lab.test.     TXT    "v=DMARC1; p=none; rua=mailto:dmarc@acme-lab.test"
+_sip._tcp.acme-lab.test.  SRV    10 60 5060 sip.acme-lab.test.
+db-old.acme-lab.test.     A      10.10.0.99
+dev.acme-lab.test.        A      10.10.0.31
+jenkins.acme-lab.test.    A      10.10.0.50
+mail.acme-lab.test.       A      10.10.0.20
+ns1.acme-lab.test.        A      10.10.0.2
+shop.acme-lab.test.       CNAME  old-shop.decommissioned-cdn.test.
+sip.acme-lab.test.        A      10.10.0.60
+staging.acme-lab.test.    A      10.10.0.32
+vpn.acme-lab.test.        A      10.10.0.40
+www.acme-lab.test.        CNAME  acme-lab.test.
+```
+
+What this reveals:
+
+- **Environments and tooling:** `dev`, `staging`, `jenkins` (a build server, a high-value target later), and `vpn` (remote access).
+- **A forgotten system:** `db-old`, a database host that sounds retired but still has an address.
+- **A dangling CNAME:** `shop` points at `old-shop.decommissioned-cdn.test`, a service that no longer exists. If that name could be claimed by someone else, they would control content on `shop.acme-lab.test` (a subdomain takeover candidate).
+- **A hidden service:** the `_sip._tcp` SRV record points at `sip`.
+- **The internal address plan:** SPF lists `10.10.0.0/24`, so you now know the network range.
+- **Weak email policy:** DMARC `p=none` only monitors and does not block spoofed mail.
+
+Step 5: `wild-lab.test` prints `; Transfer failed.` because no `transfer` block is configured for it, so the server refuses.
+
+Step 6: after applying the hardened config, the transfer is refused (only `10.10.0.3`, the secondary, may transfer), while `www.acme-lab.test` still resolves to `10.10.0.10`. Zone transfers and ordinary lookups are separate permissions: the world needs to resolve your names, but only your secondary needs a copy of the whole zone.
+
+Clean up with `docker compose down -v` and restore the original Corefile with `git checkout Corefile` if you edited it.
+
+</Solution>
+
+## Defensive takeaways
+
+<Defensive>
+
+- Allow zone transfers only to your named secondary servers, and authenticate them (for example with TSIG).
+- Delete DNS records when you retire a service, before you release what they pointed at.
+- Do not publish revealing internal names in public DNS where you can avoid it.
+- Move DMARC beyond `p=none` once you have confirmed legitimate mail is aligned.
+
+</Defensive>
+
+<CompleteButton label="Mark lab complete" />

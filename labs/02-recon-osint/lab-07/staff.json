@@ -1,0 +1,50 @@
+[
+  {
+    "name": "Jane Doe",
+    "title": "Communications Director",
+    "source": "press release",
+    "public_email": "jane.doe@acme-lab.test"
+  },
+  {
+    "name": "Rahul Menon",
+    "title": "Cloud Engineer",
+    "source": "conference speaker page",
+    "public_email": "rahul.menon@acme-lab.test"
+  },
+  {
+    "name": "Li Chen",
+    "title": "SOC Analyst",
+    "source": "whitepaper author list",
+    "public_email": "li.chen@acme-lab.test"
+  },
+  {
+    "name": "Marcus Boyd",
+    "title": "Chief Information Officer",
+    "source": "company leadership page",
+    "public_email": null
+  },
+  {
+    "name": "Sofia Reyes",
+    "title": "IT Manager",
+    "source": "company leadership page",
+    "public_email": null
+  },
+  {
+    "name": "Dana Whitfield",
+    "title": "Finance Analyst",
+    "source": "conference attendee list",
+    "public_email": null
+  },
+  {
+    "name": "Tomas Ruiz",
+    "title": "Systems Administrator",
+    "source": "forum profile",
+    "public_email": null
+  },
+  {
+    "name": "Priya Nair",
+    "title": "HR Manager",
+    "source": "company blog",
+    "public_email": null
+  }
+]

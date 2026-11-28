@@ -1,0 +1,35 @@
+---
+title: dig
+description: DNS lookup utility from the BIND tools.
+kind: tool
+---
+
+| | |
+|---|---|
+| **License** | MPL-2.0 (BIND 9) |
+| **Source** | [github.com/isc-projects/bind9](https://github.com/isc-projects/bind9) |
+| **Live demo** | None (installable tool) |
+| **Used in** | Chapter 2 lab 1 |
+
+## Install
+
+```bash
+sudo apt install dnsutils      # Debian, Ubuntu, Kali
+brew install bind              # macOS
+```
+
+## Cheat sheet
+
+Examples use the Chapter 2 lab server on port 5353.
+
+| Goal | Command |
+|---|---|
+| A record, short output | `dig @127.0.0.1 -p 5353 +short www.acme-lab.test A` |
+| Mail servers | `dig @127.0.0.1 -p 5353 acme-lab.test MX` |
+| Text records (SPF, DMARC) | `dig @127.0.0.1 -p 5353 acme-lab.test TXT` |
+| Name servers | `dig @127.0.0.1 -p 5353 acme-lab.test NS` |
+| Zone transfer | `dig @127.0.0.1 -p 5353 acme-lab.test AXFR` |
+| Answers only | add `+noall +answer` |
+| Reverse lookup | `dig -x 10.10.0.10` |
+
+`@server` picks the resolver to ask and `-p` the port. A refused zone transfer prints `; Transfer failed.`

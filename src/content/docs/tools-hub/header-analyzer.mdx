@@ -1,0 +1,27 @@
+---
+title: HTTP header analyzer
+description: Paste response headers and see missing protections, version leaks, and cookie problems.
+kind: tool
+---
+import HeaderTool from '@components/tools/HeaderTool.astro';
+
+| | |
+|---|---|
+| **License** | MIT |
+| **Source** | `tools/browser/headers/` in this repository |
+| **Live demo** | Right below |
+| **Used in** | Chapter 2 lab 5, Chapter 4 (web attacks) |
+
+<HeaderTool />
+
+## What it checks
+
+Strict-Transport-Security, Content-Security-Policy (including weak settings), X-Content-Type-Options, clickjacking protection, Referrer-Policy, Permissions-Policy, headers that leak versions or build details (`Server`, `X-Powered-By`, anything with `debug`, `build` or `version` in its name), and cookie flags.
+
+## Try it
+
+Run `curl -I http://127.0.0.1:8082/` against the Chapter 2 Lab 5 site and paste the output. You should see failures for missing CSP, clickjacking, and nosniff protection, and warnings for the version banner, `X-Powered-By`, the debug header, and an unprotected cookie.
+
+## Limits
+
+This inspects only the headers you paste. HSTS only matters over HTTPS, and real assessments also test behaviour, not just configuration.

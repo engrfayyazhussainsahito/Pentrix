@@ -1,0 +1,51 @@
+---
+title: "Theory 5: Analysis and ethics"
+description: "Turning scattered facts into a reliable profile, and the privacy limits of OSINT."
+kind: theory
+minutes: 35
+labs:
+  - lab-07-target-profile
+sidebar:
+  order: 15
+---
+import Diagram from '@components/Diagram.astro';
+
+Collection gives you facts. **Analysis** turns them into something a client can act on, and ethics keeps you from harming people along the way.
+
+## From facts to intelligence
+
+A list of 200 hostnames is data. "The organization is mid-migration from Jenkins to GitLab, still runs Windows Server 2016, and exposes a contractor VPN" is intelligence. To get there:
+
+1. **Normalize and deduplicate.** The same host appears in many sources.
+2. **Corroborate.** A technology mentioned in two independent sources is more reliable than one job ad.
+3. **Rate confidence.** Note how reliable each source is and how well each claim is supported. A simple scheme (high, medium, low) is enough, and the formal Admiralty scale rates source reliability and information credibility separately.
+4. **Separate evidence from inference.** "A job posting mentions Oracle E-Business Suite" is evidence. "They run an exploitable version" is a guess until verified.
+
+<Diagram caption="Confidence grows with independent sources." code={`flowchart LR
+  A[Job posting mentions Okta] --> C{Independent sources agree?}
+  B[Blog post mentions Okta] --> C
+  C -- yes --> D[High confidence: Okta in use]
+  C -- one source only --> E[Medium or low confidence]`} />
+
+## Inferring formats
+
+Public examples reveal conventions. Three known staff addresses in the form `first.last@example.test` strongly suggest the format for everyone else. A guessed address is a **candidate**, not a fact, until verified in a way your scope allows.
+
+## Ethics and privacy
+
+Public does not mean unrestricted. Keep these limits:
+
+- **Engagement rules decide.** Whether employees and personal social media are in scope is a client decision. Get it in writing, and when in doubt leave people out.
+- **Minimise.** Collect what the engagement needs. Avoid family members, home addresses, and anything unrelated to the organization's attack surface.
+- **No deception in recon.** Contacting people under a false identity is social engineering (Chapter 16), and needs explicit authorization.
+- **Respect terms and laws.** Platform terms of service and privacy laws such as the GDPR can apply to collecting and storing personal data.
+- **Protect what you collect.** Store notes securely, share only what the client needs, and delete data when the engagement ends.
+- **Never use a leaked secret.** Report it. Do not test it.
+
+## Defender's view
+
+Run the same analysis on yourself: search your organization as an outsider would, list what you find, and fix the worst leaks. Brief staff on what they post publicly, since job ads and conference talks often reveal your technology stack.
+
+## Practice this
+
+- [Lab 7: Target profile](/chapters/02-recon-osint/lab-07-target-profile/) builds a corroborated, confidence-rated profile from fictional public data.

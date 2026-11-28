@@ -1,0 +1,92 @@
+[
+  {
+    "url": "https://acme-lab.test/",
+    "title": "Acme Lab Corp - Home",
+    "text": "Welcome to Acme Lab Corp, a fictional company."
+  },
+  {
+    "url": "https://acme-lab.test/products",
+    "title": "Products",
+    "text": "Our products and services overview."
+  },
+  {
+    "url": "https://acme-lab.test/docs/handbook.pdf",
+    "title": "Employee Handbook",
+    "text": "INTERNAL USE ONLY. Leave policy, expenses, and conduct for employees."
+  },
+  {
+    "url": "https://acme-lab.test/files/budget-2025.xlsx",
+    "title": "Budget 2025",
+    "text": "Confidential budget forecast by department."
+  },
+  {
+    "url": "https://acme-lab.test/public/brochure.pdf",
+    "title": "Product Brochure",
+    "text": "Public brochure describing our products."
+  },
+  {
+    "url": "https://acme-lab.test/backup/",
+    "title": "Index of /backup",
+    "text": "Parent Directory db_dump.sql notes.txt"
+  },
+  {
+    "url": "https://acme-lab.test/backup/db_dump.sql",
+    "title": "db_dump.sql",
+    "text": "INSERT INTO users VALUES (fictional sample rows)"
+  },
+  {
+    "url": "https://dev.acme-lab.test/login",
+    "title": "Dev Login",
+    "text": "Sign in to the development portal. Login required."
+  },
+  {
+    "url": "https://staging.acme-lab.test/login",
+    "title": "Staging Login",
+    "text": "Staging environment. Login with your staging account."
+  },
+  {
+    "url": "https://acme-lab.test/admin",
+    "title": "Admin Login",
+    "text": "Administrator login. Authorized staff only."
+  },
+  {
+    "url": "https://vpn.acme-lab.test/",
+    "title": "VPN Portal",
+    "text": "Remote access. Login with your corporate account."
+  },
+  {
+    "url": "https://acme-lab.test/docs/it-runbook.pdf",
+    "title": "IT Runbook",
+    "text": "INTERNAL USE ONLY. Password reset procedure and on-call contacts."
+  },
+  {
+    "url": "https://acme-lab.test/files/staff-directory.xlsx",
+    "title": "Staff Directory",
+    "text": "Names, emails and extensions for all staff."
+  },
+  {
+    "url": "https://partner.example.test/acme-case-study.pdf",
+    "title": "Acme Lab case study",
+    "text": "Public case study of Acme Lab deployments at a partner."
+  },
+  {
+    "url": "https://forum.example.test/thread/42",
+    "title": "Help: Exchange 2016 mailbox move fails",
+    "text": "Our domain is acme-lab.local and the move fails with an error."
+  },
+  {
+    "url": "https://acme-lab.test/uploads/",
+    "title": "Index of /uploads",
+    "text": "Parent Directory"
+  },
+  {
+    "url": "https://acme-lab.test/blog/hiring",
+    "title": "We are hiring",
+    "text": "Open roles in cloud, security and finance."
+  },
+  {
+    "url": "https://acme-lab.test/docs/security-policy.pdf",
+    "title": "Security Policy",
+    "text": "Our public security policy and disclosure contact."
+  }
+]

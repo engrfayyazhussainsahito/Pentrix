@@ -1,0 +1,158 @@
+---
+title: "Lab 8: Search operators"
+kind: lab
+difficulty: intermediate
+minutes: 50
+sidebar:
+  order: 108
+---
+import LabMeta from '@components/LabMeta.astro';
+import LabScope from '@components/LabScope.astro';
+import Hint from '@components/Hint.astro';
+import Solution from '@components/Solution.astro';
+import Defensive from '@components/Defensive.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+<LabMeta env="none" />
+<LabScope />
+
+## Setup
+
+Files are in `labs/02-recon-osint/lab-08/`: `index.json` (18 fictional pages from `acme-lab.test` and two third-party sites) and `search_starter.py`. Python 3 standard library only. Nothing touches the internet.
+
+```bash
+cd labs/02-recon-osint/lab-08
+python3 -c "import json;print(len(json.load(open('index.json'))))"
+```
+
+You should see `18`.
+
+## Objective
+
+Implement the search operators that reconnaissance relies on, `site:`, `filetype:`, `intitle:`, quoted phrases, and `-` exclusion (including `-site:` and `-filetype:`), and use them to find exposed material.
+
+## Walkthrough
+
+1. **Parse.** Use `shlex.split` so quoted phrases stay together. Sort each token into a group, and handle a leading `-` as negation.
+2. **Match.** `site:` matches the host or any subdomain. `filetype:` matches the URL's extension. `intitle:` looks only at the title. Plain words and phrases search title and text, case-insensitively.
+3. **Run these queries** and record how many results each returns:
+   1. `site:acme-lab.test filetype:pdf`
+   2. `intitle:"index of"`
+   3. `"internal use only"`
+   4. `site:acme-lab.test login -dev -staging`
+   5. `filetype:sql`
+   6. `acme-lab.local`
+   7. `site:acme-lab.test -site:dev.acme-lab.test -site:staging.acme-lab.test login`
+   8. `site:acme-lab.test -filetype:pdf -filetype:xlsx -intitle:login`
+4. **Interpret.** Which results would you report to the client first, and why?
+5. **Edge case.** What does `site:acme-lab.test -site:acme-lab.test` return, and is that the right answer?
+
+## Hints
+
+<Hint n={1}>A quoted phrase arrives from `shlex.split` as a single token containing spaces.</Hint>
+<Hint n={2}>`site:acme-lab.test` should match `dev.acme-lab.test` too, so compare with `host == s or host.endswith("." + s)`.</Hint>
+<Hint n={3}>Negated operators exclude a document if **any** negated condition matches, while positive ones need **all** to match.</Hint>
+
+## Solution
+
+<Solution>
+
+```python
+"""Usage: python3 search.py 'site:acme-lab.test filetype:pdf'"""
+import json
+import shlex
+import sys
+from urllib.parse import urlparse
+
+OPS = ("site", "filetype", "intitle")
+
+
+def parse(query):
+    """Returns {'pos': {...}, 'neg': {...}} where each holds lists for site, filetype, intitle and terms."""
+    q = {"pos": {k: [] for k in (*OPS, "terms")}, "neg": {k: [] for k in (*OPS, "terms")}}
+    for tok in shlex.split(query):
+        low = tok.lower()
+        side = "pos"
+        if low.startswith("-") and len(low) > 1:
+            side, low = "neg", low[1:]
+        for op in OPS:
+            if low.startswith(op + ":"):
+                q[side][op].append(low[len(op) + 1:])
+                break
+        else:
+            q[side]["terms"].append(low)    # a quoted phrase arrives as one token containing spaces
+    return q
+
+
+def facts(doc):
+    host = urlparse(doc["url"]).hostname or ""
+    last = doc["url"].rsplit("/", 1)[-1]
+    ext = last.rsplit(".", 1)[-1].lower() if "." in last else ""
+    return host, ext, doc["title"].lower(), (doc["title"] + " " + doc["text"]).lower()
+
+
+def hit(doc, c):
+    """True if the doc satisfies every condition in c (c is q['pos'] or q['neg'])."""
+    host, ext, title, body = facts(doc)
+    return (
+        all(host == s or host.endswith("." + s) for s in c["site"])
+        and all(ext == f for f in c["filetype"])
+        and all(w in title for w in c["intitle"])
+        and all(t in body for t in c["terms"])
+    )
+
+
+def matches(doc, q):
+    host, ext, title, body = facts(doc)
+    neg = q["neg"]
+    excluded = (
+        any(host == s or host.endswith("." + s) for s in neg["site"])
+        or any(ext == f for f in neg["filetype"])
+        or any(w in title for w in neg["intitle"])
+        or any(t in body for t in neg["terms"])
+    )
+    return hit(doc, q["pos"]) and not excluded
+
+
+if __name__ == "__main__":
+    docs = json.load(open("index.json"))
+    q = parse(sys.argv[1])
+    hits = [d for d in docs if matches(d, q)]
+    for d in hits:
+        print(d["url"])
+    print(f"{len(hits)} result(s)")
+```
+
+Result counts:
+
+| Query | Results | What it finds |
+|---|---|---|
+| `site:acme-lab.test filetype:pdf` | 4 | handbook, brochure, IT runbook, security policy |
+| `intitle:"index of"` | 2 | open directory listings for `/backup/` and `/uploads/` |
+| `"internal use only"` | 2 | the handbook and the IT runbook |
+| `site:acme-lab.test login -dev -staging` | 2 | the admin login and the VPN portal |
+| `filetype:sql` | 1 | a database dump |
+| `acme-lab.local` | 1 | a forum thread leaking the internal domain |
+| `site:acme-lab.test -site:dev... -site:staging... login` | 2 | same as above, using negated `site:` |
+| `site:acme-lab.test -filetype:pdf -filetype:xlsx -intitle:login` | 7 | everything else on the site |
+
+Priority: first the **database dump** (`/backup/db_dump.sql`) and the open **`/backup/` listing**, which exposes sensitive data directly. Next the **internal-use documents** (handbook and IT runbook), and the **staff directory** and **budget** spreadsheets. Then the forum thread that leaks `acme-lab.local`. Login pages are expected to be public, so they are lower priority.
+
+Edge case: `site:acme-lab.test -site:acme-lab.test` correctly returns **0** results, because every result must be on the site and none may be. An early version of this engine treated `-site:` as a plain word and returned 16, which is a good reminder to test operators against cases where you already know the answer.
+
+Real search engines apply the same ideas at huge scale, so the lesson transfers directly: the `site:` and `filetype:` combinations you just built are what testers use against live search engines, only against targets they are authorized to assess.
+
+</Solution>
+
+## Defensive takeaways
+
+<Defensive>
+
+- Run these searches against your own domains regularly. Anything they find, an attacker can find.
+- Block search-engine indexing of private areas with authentication, not just `robots.txt`, and use `noindex` for pages that must be reachable but not listed.
+- Never leave database dumps, backups, or "Index of" listings reachable from the web.
+- Request removal of exposed content from search engines after you fix it.
+
+</Defensive>
+
+<CompleteButton label="Mark lab complete" />

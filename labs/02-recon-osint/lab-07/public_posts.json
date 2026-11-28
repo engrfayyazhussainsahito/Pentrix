@@ -1,0 +1,32 @@
+[
+  {
+    "id": "P1",
+    "source": "code hosting (public repo README)",
+    "date": "2026-02-02",
+    "text": "Internal tool for build.acme-lab.test. Copy .env.example and set AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE (the documented AWS example key, not a real credential)."
+  },
+  {
+    "id": "P2",
+    "source": "IT forum question",
+    "date": "2026-01-18",
+    "text": "Our Exchange 2016 mailbox move fails with an error. Domain is acme-lab.local, two domain controllers, Windows Server 2016."
+  },
+  {
+    "id": "P3",
+    "source": "conference abstract",
+    "date": "2025-11-20",
+    "text": "How we moved production to Kubernetes on EKS. Speaker: Rahul Menon. We still keep a VPN gateway at vpn.acme-lab.test for contractors."
+  },
+  {
+    "id": "P4",
+    "source": "company blog",
+    "date": "2026-02-25",
+    "text": "Welcome our new hires. Laptops arrive with Windows 11 and your Okta account is created before day one. Questions go to the IT helpdesk."
+  },
+  {
+    "id": "P5",
+    "source": "press release",
+    "date": "2026-01-05",
+    "text": "Acme Lab Corp announces a new customer portal. Media contact: Jane Doe, jane.doe@acme-lab.test."
+  }
+]

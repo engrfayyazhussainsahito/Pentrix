@@ -1,0 +1,58 @@
+---
+title: "Theory 4: Web footprinting"
+description: "What a website reveals through headers, robots.txt, sitemaps, comments, directory listings, and file metadata."
+kind: theory
+minutes: 40
+labs:
+  - lab-05-web-fingerprinting
+  - lab-06-file-metadata
+sidebar:
+  order: 14
+---
+import Diagram from '@components/Diagram.astro';
+
+Fetching a company's public website is the first active step for most testers, and it is gentle: you are doing what any visitor does. Read carefully, though, and a page reveals a lot.
+
+## Headers
+
+Response headers describe the server, and often reveal too much. `Server: nginx/1.27.5` gives software and exact version. `X-Powered-By` names the application technology. Custom headers sometimes leak build numbers or debug flags. Cookies without `Secure`, `HttpOnly`, or `SameSite` flags weaken session protection. Use `curl -I` or `curl -v`, and the [HTTP header analyzer](/tools-hub/header-analyzer/).
+
+## robots.txt and sitemap.xml
+
+`robots.txt` asks well-behaved crawlers to skip certain paths. It is a **request, not access control**, and it advertises exactly what the owner would prefer you not to see. `sitemap.xml` lists pages the owner wants indexed, sometimes including pages that are not linked from anywhere. Both are free leads. Always test them: a listed path may be gone (`404`), still live, or protected.
+
+A newer convention, `security.txt` (RFC 9116, served at `/.well-known/security.txt`), tells researchers how to report vulnerabilities. Finding one is good news: it shows where to send findings.
+
+## What the page itself gives away
+
+- **HTML comments** with TODOs, build notes, or internal paths.
+- **JavaScript files** that contain endpoints, hostnames, and sometimes keys.
+- **Directory listings** (an "Index of" page) when a server shows folder contents.
+- **Error pages** that disclose software, versions, or file paths.
+- **Technology fingerprints**: file names, cookie names, and markup patterns that identify a framework or version.
+
+<Diagram caption="Leads that come from reading one site carefully." code={`flowchart TD
+  A[Home page and headers] --> B[Software and version]
+  A --> C[HTML comments]
+  D[robots.txt] --> E[Paths the owner hides]
+  F[sitemap.xml] --> G[Unlinked pages]
+  C --> H[Staging and backup locations]
+  E --> H
+  G --> H
+  H --> I[Candidate findings to verify and report]`} />
+
+## File metadata
+
+Files an organization publishes (photos, PDFs, Office documents) usually carry metadata: author names, usernames, software versions, creation dates, internal file paths, and for photos sometimes GPS coordinates. Author fields hint at username formats. Software versions hint at patch levels. Paths reveal server and share names. You can read it with [ExifTool](/tools-hub/exiftool/).
+
+## Defender's view
+
+- Remove or generalise version banners and unneeded headers, and set the missing security headers.
+- Do not list sensitive paths in `robots.txt`. Protect them properly instead.
+- Disable directory listings, and keep backups and notes off the web root.
+- Strip metadata from files before publishing them.
+
+## Practice this
+
+- [Lab 5: Web fingerprinting](/chapters/02-recon-osint/lab-05-web-fingerprinting/) reads a leaky fictional site.
+- [Lab 6: File metadata](/chapters/02-recon-osint/lab-06-file-metadata/) extracts what two innocent-looking files reveal.

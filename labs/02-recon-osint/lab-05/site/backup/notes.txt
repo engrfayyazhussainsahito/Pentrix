@@ -1,0 +1,5 @@
+FICTIONAL TRAINING DATA - these are not real credentials.
+Deploy notes (Nov 2024)
+staging DB user: svc_backup
+staging DB pass: Winter2024!
+Jenkins job: https://jenkins.acme-lab.test/job/deploy-staging

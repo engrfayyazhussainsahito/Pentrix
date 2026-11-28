@@ -1,0 +1,11 @@
+$ORIGIN wild-lab.test.
+$TTL 300
+@       IN SOA ns1.wild-lab.test. hostmaster.wild-lab.test. ( 2026031201 3600 600 86400 300 )
+@       IN NS  ns1.wild-lab.test.
+ns1     IN A   10.10.1.2
+@       IN A   10.10.1.10
+*       IN A   10.10.1.1
+www     IN A   10.10.1.10
+admin   IN A   10.10.1.11
+api     IN A   10.10.1.12
+vault   IN A   10.10.1.77

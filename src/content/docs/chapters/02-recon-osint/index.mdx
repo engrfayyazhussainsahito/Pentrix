@@ -1,0 +1,58 @@
+---
+title: "Overview"
+chapterTitle: "2. Recon and OSINT"
+description: "Reconnaissance and open-source intelligence: learning what a target exposes before you touch it, and staying in scope while you do."
+kind: overview
+sidebar:
+  order: 0
+---
+import ToolsUsed from '@components/ToolsUsed.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+Reconnaissance is where most engagements are won or lost. A tester who finds a forgotten staging server, a leaked internal hostname, or the exact software a company runs spends the rest of the engagement with a map instead of a guess. This chapter teaches how to build that map, and, just as important, how to do it without leaving your authorization. Plan for roughly 12 to 16 hours including labs.
+
+## Learning objectives
+
+By the end of this chapter you will be able to:
+
+- Distinguish passive from active reconnaissance, and explain why the line matters legally and operationally.
+- Enumerate a domain with DNS queries, zone transfers, and wordlist brute force, handle wildcard records, and recognise dangling CNAMEs.
+- Use certificate transparency logs and RDAP records to find hosts and netblocks, and check every address against an authorized scope.
+- Fingerprint a website from headers, `robots.txt`, `sitemap.xml`, comments, and exposed directories.
+- Extract and interpret file metadata, and remove it before publishing.
+- Turn scattered public data into a short, evidence-based target profile with confidence levels, and describe the privacy and ethics limits of OSINT.
+
+## Prerequisites
+
+- [Chapter 1: Foundations](/chapters/01-foundations/), especially DNS, HTTP, and Python and Bash basics.
+- Docker with Compose for labs 1, 2, and 5. Python 3 for the scripting labs. `dig`, `jq`, and `exiftool` installed (see the tool pages).
+- The [legal disclaimer](/start-here/disclaimer/) read. Every lab in this chapter targets **fictional organizations on reserved domains** (`.test`) and documentation address ranges. Do not point these techniques at a real organization without written authorization.
+
+## Concept to lab map
+
+| Concept (theory page) | Practise it in |
+|---|---|
+| [Recon methodology and scope](/chapters/02-recon-osint/theory-01-recon-methodology/) | [Lab 4: RDAP and scope](/chapters/02-recon-osint/lab-04-rdap-and-scope/), [Lab 7: Target profile](/chapters/02-recon-osint/lab-07-target-profile/) |
+| [DNS reconnaissance](/chapters/02-recon-osint/theory-02-dns-recon/) | [Lab 1: Zone transfer](/chapters/02-recon-osint/lab-01-zone-transfer/), [Lab 2: Subdomain brute force](/chapters/02-recon-osint/lab-02-subdomain-brute-force/) |
+| [Passive data sources](/chapters/02-recon-osint/theory-03-passive-sources/) | [Lab 3: Certificate transparency](/chapters/02-recon-osint/lab-03-certificate-transparency/), Lab 4, [Lab 8: Search operators](/chapters/02-recon-osint/lab-08-search-operators/) |
+| [Web footprinting](/chapters/02-recon-osint/theory-04-web-footprinting/) | [Lab 5: Web fingerprinting](/chapters/02-recon-osint/lab-05-web-fingerprinting/), [Lab 6: File metadata](/chapters/02-recon-osint/lab-06-file-metadata/) |
+| [Analysis and ethics](/chapters/02-recon-osint/theory-05-analysis-and-ethics/) | Lab 7 |
+
+## Tools used
+
+<ToolsUsed tools={[
+  { name: 'dig', slug: 'dig', license: 'MPL-2.0' },
+  { name: 'dnspython', slug: 'dnspython', license: 'ISC' },
+  { name: 'jq', slug: 'jq', license: 'MIT' },
+  { name: 'ExifTool', slug: 'exiftool', license: 'Artistic/GPL' },
+  { name: 'curl', slug: 'curl', license: 'curl license' },
+  { name: 'HTTP header analyzer', slug: 'header-analyzer', license: 'MIT' },
+  { name: 'Scope checker', slug: 'scope-checker', license: 'MIT' },
+  { name: 'Subnet calculator', slug: 'subnet-calculator', license: 'MIT' },
+]} />
+
+## Lab environment
+
+Files live in `labs/02-recon-osint/`. Labs 1 and 2 share one Docker Compose project (`dns-lab/`), a fictional authoritative DNS server on `127.0.0.1:5353`. Lab 5 runs a deliberately leaky fictional website on `127.0.0.1:8082`. Labs 3, 4, 6, 7, and 8 are offline exercises on generated or bundled fictional data. Follow [Lab setup](/start-here/lab-setup/).
+
+<CompleteButton label="Mark chapter complete" />

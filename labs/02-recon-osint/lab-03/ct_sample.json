@@ -1,0 +1,110 @@
+[
+  {
+    "id": 1001,
+    "issuer_name": "C=US, O=Example Free CA (fictional), CN=Example CA R3",
+    "common_name": "www.acme-lab.test",
+    "name_value": "acme-lab.test\nwww.acme-lab.test",
+    "not_before": "2026-01-10T00:00:00",
+    "not_after": "2026-04-10T23:59:59",
+    "entry_timestamp": "2026-01-10T06:00:00.000"
+  },
+  {
+    "id": 1002,
+    "issuer_name": "C=US, O=Example Free CA (fictional), CN=Example CA R3",
+    "common_name": "*.acme-lab.test",
+    "name_value": "*.acme-lab.test\nacme-lab.test",
+    "not_before": "2025-11-02T00:00:00",
+    "not_after": "2026-02-02T23:59:59",
+    "entry_timestamp": "2025-11-02T06:00:00.000"
+  },
+  {
+    "id": 1003,
+    "issuer_name": "C=US, O=Example Free CA (fictional), CN=Example CA R3",
+    "common_name": "dev.acme-lab.test",
+    "name_value": "dev.acme-lab.test",
+    "not_before": "2026-02-20T00:00:00",
+    "not_after": "2026-05-21T23:59:59",
+    "entry_timestamp": "2026-02-20T06:00:00.000"
+  },
+  {
+    "id": 1004,
+    "issuer_name": "C=US, O=Example Free CA (fictional), CN=Example CA R3",
+    "common_name": "staging.acme-lab.test",
+    "name_value": "staging.acme-lab.test",
+    "not_before": "2026-02-21T00:00:00",
+    "not_after": "2026-05-22T23:59:59",
+    "entry_timestamp": "2026-02-21T06:00:00.000"
+  },
+  {
+    "id": 1005,
+    "issuer_name": "C=US, O=Example Free CA (fictional), CN=Example CA R3",
+    "common_name": "vpn.acme-lab.test",
+    "name_value": "vpn.acme-lab.test",
+    "not_before": "2025-12-15T00:00:00",
+    "not_after": "2026-03-15T23:59:59",
+    "entry_timestamp": "2025-12-15T06:00:00.000"
+  },
+  {
+    "id": 1006,
+    "issuer_name": "C=US, O=Example Free CA (fictional), CN=Example CA R3",
+    "common_name": "jenkins.acme-lab.test",
+    "name_value": "jenkins.acme-lab.test",
+    "not_before": "2025-09-01T00:00:00",
+    "not_after": "2025-12-01T23:59:59",
+    "entry_timestamp": "2025-09-01T06:00:00.000"
+  },
+  {
+    "id": 1007,
+    "issuer_name": "C=US, O=Example Free CA (fictional), CN=Example CA R3",
+    "common_name": "intranet.acme-lab.test",
+    "name_value": "intranet.acme-lab.test\nhr.intranet.acme-lab.test\npayroll.intranet.acme-lab.test",
+    "not_before": "2026-02-01T00:00:00",
+    "not_after": "2026-05-02T23:59:59",
+    "entry_timestamp": "2026-02-01T06:00:00.000"
+  },
+  {
+    "id": 1008,
+    "issuer_name": "C=US, O=Example Free CA (fictional), CN=Example CA R3",
+    "common_name": "old-erp.acme-lab.test",
+    "name_value": "old-erp.acme-lab.test",
+    "not_before": "2023-03-01T00:00:00",
+    "not_after": "2023-06-01T23:59:59",
+    "entry_timestamp": "2023-03-01T06:00:00.000"
+  },
+  {
+    "id": 1009,
+    "issuer_name": "C=US, O=Example Free CA (fictional), CN=Example CA R3",
+    "common_name": "mail.acme-lab.test",
+    "name_value": "mail.acme-lab.test\nsmtp.acme-lab.test\nimap.acme-lab.test",
+    "not_before": "2026-03-01T00:00:00",
+    "not_after": "2026-05-30T23:59:59",
+    "entry_timestamp": "2026-03-01T06:00:00.000"
+  },
+  {
+    "id": 1010,
+    "issuer_name": "C=US, O=Example Free CA (fictional), CN=Example CA R3",
+    "common_name": "test-api.acme-lab.test",
+    "name_value": "test-api.acme-lab.test\ntest-api-v2.acme-lab.test",
+    "not_before": "2026-03-05T00:00:00",
+    "not_after": "2026-06-03T23:59:59",
+    "entry_timestamp": "2026-03-05T06:00:00.000"
+  },
+  {
+    "id": 1011,
+    "issuer_name": "C=US, O=Example Free CA (fictional), CN=Example CA R3",
+    "common_name": "vendor-portal.acme-lab.test",
+    "name_value": "vendor-portal.acme-lab.test",
+    "not_before": "2026-01-20T00:00:00",
+    "not_after": "2026-04-20T23:59:59",
+    "entry_timestamp": "2026-01-20T06:00:00.000"
+  },
+  {
+    "id": 1012,
+    "issuer_name": "C=US, O=Example Free CA (fictional), CN=Example CA R3",
+    "common_name": "www.acme-lab.test",
+    "name_value": "acme-lab.test\nwww.acme-lab.test",
+    "not_before": "2025-10-10T00:00:00",
+    "not_after": "2026-01-08T23:59:59",
+    "entry_timestamp": "2025-10-10T06:00:00.000"
+  }
+]

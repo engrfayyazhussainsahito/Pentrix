@@ -35,6 +35,8 @@ export default defineConfig({
   site,
   base,
   trailingSlash: 'always',
+  // Mermaid is a large chunk, but it is lazy-loaded only on pages that contain a diagram.
+  vite: { build: { chunkSizeWarningLimit: 4000 } },
   markdown: { processor: unified({ remarkPlugins: [[remarkBaseLinks, { base }]] }) },
   integrations: [
     starlight({
