@@ -1,0 +1,113 @@
+---
+title: "Lab 1: Host discovery"
+kind: lab
+difficulty: beginner
+minutes: 45
+sidebar:
+  order: 101
+---
+import LabMeta from '@components/LabMeta.astro';
+import LabScope from '@components/LabScope.astro';
+import Hint from '@components/Hint.astro';
+import Solution from '@components/Solution.astro';
+import Defensive from '@components/Defensive.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+<LabMeta env="docker" compose="labs/03-scanning/scan-lab/docker-compose.yml" />
+<LabScope />
+
+## Setup
+
+Start the fictional lab network and open a shell on your attacker workstation. The first build downloads packages and takes a few minutes. Nothing is published to your machine, and the network is internal.
+
+```bash
+cd labs/03-scanning/scan-lab
+docker compose up -d --build
+docker compose exec attacker bash
+cd /lab/lab-01
+```
+
+The targets are `172.30.0.10` (web), `.20` (infra), `.30` (files), and `.40` (ghost). Your own address is `172.30.0.5`.
+
+## Objective
+
+Build a correct scoped target list, then compare four discovery methods against a network that contains one host that ignores ping.
+
+## Walkthrough
+
+1. **Write the target list.** Complete `targets_starter.py` so that `python3 targets.py 172.30.0.0/24 --exclude 172.30.0.5` writes every usable address except the one you exclude to `targets.txt`, and refuses any non-private range. Test the guard with a public range.
+2. **Check the list without sending traffic.** `nmap -sL -n -iL targets.txt | tail -2`. A list scan sends nothing to the targets.
+3. **ARP discovery** (the default on a local network): `nmap -sn -n -iL targets.txt`. Which hosts are up?
+4. **Force ICMP only:** `nmap -sn -n --disable-arp-ping -PE -iL targets.txt`. What changed, and why?
+5. **TCP ping:** `nmap -sn -n --disable-arp-ping -PS22,80 -iL targets.txt`. Which hosts answer now?
+6. **Skip discovery on a dead address.** Nothing lives at `172.30.0.99`. Compare `nmap -sn -n 172.30.0.99` with `nmap -Pn -n -p 22 172.30.0.99`, including how long each takes.
+7. **Answer:** If a client told you "we block ping, so we are invisible", what would you tell them?
+
+## Hints
+
+<Hint n={1}>`ipaddress.ip_network(cidr).hosts()` already leaves out the network and broadcast addresses.</Hint>
+<Hint n={2}>On a local Ethernet segment Nmap uses ARP first, and a firewall on the target cannot stop ARP.</Hint>
+<Hint n={3}>Any reply to a TCP probe, even a reset, shows the host is alive.</Hint>
+
+## Solution
+
+<Solution>
+
+```python
+"""Usage: python3 targets.py 172.30.0.0/24 --exclude 172.30.0.5"""
+import argparse
+import ipaddress
+import sys
+
+ap = argparse.ArgumentParser()
+ap.add_argument("cidr")
+ap.add_argument("--exclude", action="append", default=[])
+args = ap.parse_args()
+
+net = ipaddress.ip_network(args.cidr, strict=False)
+if not (net.is_private or net.is_loopback):
+    sys.exit(f"Refusing {net}: only private or loopback lab ranges are allowed.")
+excluded = {ipaddress.ip_address(x) for x in args.exclude}
+hosts = [h for h in net.hosts() if h not in excluded]
+with open("targets.txt", "w") as f:
+    f.write("\n".join(map(str, hosts)) + "\n")
+print(f"{net}: {net.num_addresses} addresses, {len(hosts)} to scan "
+      f"(network and broadcast removed, {len(excluded)} excluded). Written to targets.txt")
+```
+
+Output (the part that was run and checked):
+
+```text
+172.30.0.0/24: 256 addresses, 253 to scan (network and broadcast removed, 1 excluded). Written to targets.txt
+Refusing 8.8.8.0/24: only private or loopback lab ranges are allowed.
+```
+
+The list holds 253 addresses, from `172.30.0.1` to `172.30.0.254` without `.5`. The list scan prints the targets and a summary such as `Nmap done: 253 IP addresses (0 hosts up) scanned`, because it sends no packets.
+
+**Expected results for the network steps.** These follow from how Nmap works. They were reasoned, not captured, so tell us if your lab behaves differently (addresses of hosts, latencies, and MAC addresses will differ):
+
+| Command | Hosts reported up | Why |
+|---|---|---|
+| `-sn` (ARP) | web, infra, files, ghost | ARP cannot be blocked, so even the host that ignores ping answers |
+| `--disable-arp-ping -PE` | web, infra, files | The ghost host drops ICMP echo requests, so it looks dead |
+| `--disable-arp-ping -PS22,80` | web, infra, files, ghost | The ghost host answers a SYN to port 22 with SYN-ACK. Hosts without that port answer with a reset, and either proves they are up |
+| `-sn` on `172.30.0.99` | none | Nothing answers ARP |
+| `-Pn -p 22` on `172.30.0.99` | reported as filtered, after a longer wait | Nmap assumes the host is up, finds no answer, and retries before giving up |
+
+If you leave out `-n`, Docker's DNS may show container names next to the addresses. The names are labels, not evidence.
+
+The answer to step 7: blocking ping hides a host from one probe type only. ARP, TCP probes to open ports, and passive observation still reveal it, so it is noise reduction, not invisibility.
+
+</Solution>
+
+## Defensive takeaways
+
+<Defensive>
+
+- Treat ICMP filtering as a small speed bump. Maintain an inventory of what should exist, and investigate anything a sweep finds that is not on it.
+- Alert on one source probing many addresses in quick succession, including TCP probes that end in resets.
+- Segment networks so that a host that gets discovered cannot reach everything else.
+
+</Defensive>
+
+<CompleteButton label="Mark lab complete" />

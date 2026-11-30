@@ -1,0 +1,131 @@
+---
+title: "Lab 3: Service detection and scripts"
+kind: lab
+difficulty: intermediate
+minutes: 55
+sidebar:
+  order: 103
+---
+import LabMeta from '@components/LabMeta.astro';
+import LabScope from '@components/LabScope.astro';
+import Hint from '@components/Hint.astro';
+import Solution from '@components/Solution.astro';
+import Defensive from '@components/Defensive.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+<LabMeta env="docker" compose="labs/03-scanning/scan-lab/docker-compose.yml" />
+<LabScope />
+
+## Setup
+
+Start the fictional lab network and open a shell on your attacker workstation. The first build downloads packages and takes a few minutes. Nothing is published to your machine, and the network is internal.
+
+```bash
+cd labs/03-scanning/scan-lab
+docker compose up -d --build
+docker compose exec attacker bash
+cd /lab/lab-03
+```
+
+The targets are `172.30.0.10` (web), `.20` (infra), `.30` (files), and `.40` (ghost). Your own address is `172.30.0.5`.
+
+## Objective
+
+Identify the software on each open port two ways, by hand and with Nmap, run the default scripts, and catch an incorrect version.
+
+## Walkthrough
+
+1. **Grab banners by hand.** SSH: `nc -w2 172.30.0.10 22`. HTTP: `printf 'HEAD / HTTP/1.0\r\n\r\n' | nc -w2 172.30.0.10 80`. FTP: `nc -w2 172.30.0.30 21` (type `QUIT`). Redis: `redis-cli -h 172.30.0.20 PING`.
+2. **Detect versions** on the web host: `nmap -sV -n -p 22,80,8080 172.30.0.10`. Compare with your banners.
+3. **Add the default scripts:** `nmap -sV -sC -n -p 22,80,8080 172.30.0.10`. Which extra facts appear?
+4. **Files host:** `nmap -sV -sC -n -p 21,139,445 172.30.0.30`. What do the scripts say about FTP and SMB?
+5. **Infra host:** `nmap -sV -n -p 22,199,6379 172.30.0.20` and `nmap -sU -sV -n -p 161 172.30.0.20`.
+6. **Catch the wrong answer.** Nmap names a Samba version for the files host. Confirm the real version from inside that container: `docker compose exec files smbd --version` (run this on your machine, not in the attacker shell).
+7. **Answer:** Which findings would you report, and which would you first confirm another way?
+
+## Hints
+
+<Hint n={1}>For `nc`, `-w2` stops waiting after two seconds, and `printf` sends a request without a browser.</Hint>
+<Hint n={2}>`-sC` is the same as `--script=default`. Read the script names as headings in the output.</Hint>
+<Hint n={3}>A mismatch between the Samba version in the Nmap line and in `smbd --version` is the point of step 6.</Hint>
+
+## Solution
+
+<Solution>
+
+**Step 1. Banners by hand:**
+
+```text
+SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.20
+HTTP/1.1 200 OK        Server: nginx/1.24.0 (Ubuntu)
+220 (vsFTPd 3.0.5)
+PONG
+```
+
+The patch level in the SSH banner (the `3ubuntu13.x` part) can differ slightly on your build.
+
+**Steps 2 and 3. Web host:**
+
+```text
+PORT     STATE SERVICE VERSION
+22/tcp   open  ssh     OpenSSH 9.6p1 Ubuntu 3ubuntu13.20 (Ubuntu Linux; protocol 2.0)
+| ssh-hostkey: (key fingerprints differ on every build)
+80/tcp   open  http    nginx 1.24.0 (Ubuntu)
+| http-git: 
+|   172.30.0.10:80/.git/
+|_    Potential Git repository found (found 1/6 expected files)
+|_http-server-header: nginx/1.24.0 (Ubuntu)
+| http-robots.txt: 2 disallowed entries 
+|_/private/ /uploads/
+|_http-title: Acme Lab Intranet (fictional)
+8080/tcp open  http    nginx 1.24.0 (Ubuntu)
+...
+Service Info: OS: Linux; CPE: cpe:/o:linux:linux_kernel
+```
+
+Banners and `-sV` agree. The scripts add the host keys, the page title, the `robots.txt` entries (`/private/` and `/uploads/`, which are leads), and a warning that `.git/` may be a repository (only 1 of 6 expected files exists, so it is a weak hint). The same scripts on port 8080 produce **false positives** (see Lab 4).
+
+**Step 4. Files host:**
+
+```text
+21/tcp  open  ftp         vsftpd 3.0.5
+| ftp-anon: Anonymous FTP login allowed (FTP code 230)
+|_drwxr-xr-x    2 0        0            4096 ... pub
+139/tcp open  netbios-ssn Samba smbd 4.6.2
+445/tcp open  netbios-ssn Samba smbd 4.6.2
+Host script results:
+| smb2-security-mode: 
+|   3:1:1: 
+|_    Message signing enabled but not required
+```
+
+Two real findings come straight from the default scripts: **anonymous FTP is allowed**, and **SMB signing is enabled but not required**.
+
+**Step 5. Infra host:**
+
+```text
+22/tcp   open  ssh    OpenSSH 9.6p1 Ubuntu 3ubuntu13.20
+199/tcp  open  smux   Linux SNMP multiplexer
+6379/tcp open  redis  Redis key-value store 7.0.15
+161/udp  open  snmp   SNMPv1 server; net-snmp SNMPv3 server (public)
+```
+
+Notice that Nmap's UDP version detection even reveals the community string `public`.
+
+**Step 6.** `smbd --version` prints `Version 4.19.5-Ubuntu`, while Nmap said `4.6.2`. **Version detection guessed wrong.** Nmap matched a signature that fits many Samba 4.x servers. This is the reason to treat a detected version as a lead.
+
+**Step 7.** Report with confidence (confirmed by hand or two methods): anonymous FTP, SMB signing not required, Redis reachable, SNMP `public`, the nginx and OpenSSH identifications. Confirm another way before relying on it: the exact Samba version, and any claim based only on a script that ran against the soft-404 server.
+
+</Solution>
+
+## Defensive takeaways
+
+<Defensive>
+
+- Anonymous FTP and unsigned SMB are configuration fixes, not patches. Disable them or restrict them.
+- Do not depend on hidden version strings. Keep software patched and know your real versions from your own inventory.
+- Remember that distribution packages backport fixes, so a version number alone does not prove a system is vulnerable or safe.
+
+</Defensive>
+
+<CompleteButton label="Mark lab complete" />

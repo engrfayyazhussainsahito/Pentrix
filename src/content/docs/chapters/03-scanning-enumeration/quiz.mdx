@@ -1,0 +1,22 @@
+---
+title: "Quiz"
+kind: quiz
+sidebar:
+  order: 900
+---
+import Quiz from '@components/Quiz.astro';
+
+Score 70% or more to mark this quiz as passed. Explanations appear after you check your answers.
+
+<Quiz questions={[
+  { q: 'A host ignores ICMP echo but sits on your local subnet. Why can an ARP-based discovery still find it?', options: ['ARP uses a different firewall', 'Hosts must answer ARP to communicate on the network, and firewalls cannot block it', 'ARP is encrypted', 'ICMP and ARP are the same protocol'], answer: 1, explain: 'ARP resolves addresses on the local segment, so a host that wants to communicate has to answer it. That is why ping blocking does not hide a local host.' },
+  { q: 'What does a SYN scan send after receiving a SYN-ACK from an open port?', options: ['An ACK to finish the handshake', 'A RST, so the connection is never completed', 'A FIN', 'Nothing'], answer: 1, explain: 'A SYN scan never completes the handshake. The scanner (or its kernel) resets the half-open connection.' },
+  { q: 'A port is reported as filtered. What does that most likely mean?', options: ['A service is listening', 'The host answered with a reset', 'Probes are being dropped, usually by a firewall, so the state is unknown', 'The port number is invalid'], answer: 2, explain: 'Closed ports answer with a reset. Filtered means no useful answer came back, so Nmap cannot tell whether the port is open.' },
+  { q: 'Why are UDP scans usually slow on real networks?', options: ['UDP packets are larger', 'Closed ports return rate-limited ICMP errors and open ones often stay silent', 'UDP needs a handshake', 'Firewalls always block UDP'], answer: 1, explain: 'Operating systems limit how many ICMP port-unreachable errors they send, and open UDP ports often say nothing, so the scanner has to wait and retry.' },
+  { q: 'Nmap reports Samba 4.6.2 but the installed package is 4.19.5. What should you conclude?', options: ['The package is wrong', 'Version detection is a best-match guess and must be confirmed another way', 'Nmap is never accurate', 'Samba reports the version in the port number'], answer: 1, explain: 'Service detection matches signatures and can be off. Treat versions as leads, and confirm with a second source.' },
+  { q: 'A web server returns status 200 for every URL, including pages that do not exist. A status-only content scan will:', options: ['Find nothing', 'Report almost every word as found', 'Crash the server', 'Only find directories'], answer: 1, explain: 'This is a soft 404. Learn what the not-found page looks like (status and size) and exclude it, as with wildcard DNS.' },
+  { q: 'Which NSE category is the riskiest to run without explicit authorization?', options: ['safe', 'default', 'intrusive', 'version'], answer: 2, explain: 'Intrusive scripts (and exploit, dos, and brute) can crash services or lock accounts, so they need explicit permission.' },
+  { q: 'An SNMP agent returns Timeout: No Response when you query it with community string test. What is the most likely reason?', options: ['The agent is down', 'SNMP agents silently ignore requests with the wrong community string', 'SNMP only works over TCP', 'The OID does not exist'], answer: 1, explain: 'A wrong community usually gets no reply at all, so a timeout can mean wrong string rather than no service.' },
+  { q: 'A scanner flags a server for a vulnerable Apache version, but your scan shows nginx. What is the right action?', options: ['Report it as critical', 'Mark it as a false positive, with your evidence', 'Ignore the whole report', 'Install Apache'], answer: 1, explain: 'Verify each finding against your own evidence. A claim that contradicts what you observed is a false positive, and you record why.' },
+  { q: 'Why can a CVSS base score alone mislead prioritization?', options: ['It is always wrong', 'It ignores exposure, asset value, and whether the flaw is being exploited', 'It only covers Linux', 'It changes every day'], answer: 1, explain: 'The base score measures technical severity in isolation. Context such as exposure and criticality changes how urgent a fix is.' },
+]} />

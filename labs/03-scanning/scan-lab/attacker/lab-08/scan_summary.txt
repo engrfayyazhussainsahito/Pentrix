@@ -1,0 +1,23 @@
+Verified inventory from your own scans of the lab network (Labs 2, 3 and 5 to 7)
+
+172.30.0.10  web
+  22/tcp   OpenSSH 9.6p1 Ubuntu
+  80/tcp   nginx 1.24.0     (real 404 pages)
+  8080/tcp nginx 1.24.0     (SOFT 404: every missing path returns 200 with the same short page)
+  /config.php.bak           present, 200, 99 bytes
+  /.git/HEAD                present, 200, 21 bytes ("ref: refs/heads/main"). No other .git files exist.
+  Missing: Content-Security-Policy, X-Content-Type-Options, X-Frame-Options. Header "Server: nginx/1.24.0" is sent.
+
+172.30.0.20  infra
+  22/tcp   OpenSSH 9.6p1 Ubuntu
+  199/tcp  Linux SNMP multiplexer
+  6379/tcp Redis 7.0.15     (no password: KEYS * and GET worked)
+  161/udp  SNMP             (community "public" accepted; system info and process list readable)
+
+172.30.0.30  files
+  21/tcp   vsftpd 3.0.5     (anonymous login allowed, read-only)
+  139,445  Samba smbd       ("Message signing enabled but not required"; guest share "public" readable)
+
+172.30.0.40  ghost
+  22/tcp   OpenSSH          (password authentication enabled)
+  ICMP echo ignored (found only through ARP / TCP probes)

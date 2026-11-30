@@ -1,0 +1,29 @@
+---
+title: CVSS 3.1 calculator
+description: Compute the CVSS v3.1 base score and severity from the eight base metrics.
+kind: tool
+---
+import CvssTool from '@components/tools/CvssTool.astro';
+
+| | |
+|---|---|
+| **License** | MIT |
+| **Source** | `tools/browser/cvss/` in this repository |
+| **Live demo** | Right below |
+| **Used in** | Chapter 3 lab 8, Chapter 20 (reporting) |
+
+<CvssTool />
+
+## What it does
+
+Implements the CVSS version 3.1 **base** score formula from the FIRST specification. Pick the eight base metrics and read the score, the severity band (None, Low, Medium, High, Critical), and the vector string to paste into a report.
+
+## How it was checked
+
+The score matches the published example vectors (for example `AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` is 9.8), and an independent Python implementation agrees with it on all 2,592 possible base-metric combinations.
+
+## Limits
+
+- **Base score only.** Temporal and environmental metrics are not included.
+- **CVSS 4.0 is not implemented.** Many sources now publish 4.0 vectors, which use a different calculation.
+- A CVSS score measures technical severity in isolation. It does not know how exposed the asset is or how much it matters to the business, which is why Chapter 3 Lab 8 adds that context.

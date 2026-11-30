@@ -1,0 +1,9 @@
+# One image, several fictional hosts. All content is fictional training data.
+FROM ubuntu:24.04
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      nginx openssh-server vsftpd samba redis-server redis-tools snmpd iproute2 netcat-openbsd procps \
+    && rm -rf /var/lib/apt/lists/*
+COPY conf /opt/lab/conf
+COPY content /opt/lab/content
+COPY entrypoint.sh /opt/lab/entrypoint.sh
+ENTRYPOINT ["/opt/lab/entrypoint.sh"]

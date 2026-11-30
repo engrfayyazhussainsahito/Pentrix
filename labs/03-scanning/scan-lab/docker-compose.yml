@@ -1,0 +1,36 @@
+# Chapter 3: a small fictional network. Nothing is published to your machine and the network is internal,
+# so the targets cannot be reached from anywhere except the attacker container.
+#   attacker 172.30.0.5   web 172.30.0.10   infra 172.30.0.20   files 172.30.0.30   ghost 172.30.0.40
+name: pb-ch03-scan
+x-target: &target
+  build: { context: ., dockerfile: Dockerfile.target }
+  restart: "no"
+services:
+  attacker:
+    build: { context: ., dockerfile: Dockerfile.attacker }
+    volumes: ["./attacker:/lab"]          # lab files appear in /lab, and your edits persist on your machine
+    networks: { scan-net: { ipv4_address: 172.30.0.5 } }
+    restart: "no"
+  web:
+    <<: *target
+    environment: { ROLE: web }
+    networks: { scan-net: { ipv4_address: 172.30.0.10 } }
+  infra:
+    <<: *target
+    environment: { ROLE: infra }
+    networks: { scan-net: { ipv4_address: 172.30.0.20 } }
+  files:
+    <<: *target
+    environment: { ROLE: files }
+    networks: { scan-net: { ipv4_address: 172.30.0.30 } }
+  ghost:
+    <<: *target
+    environment: { ROLE: ghost }
+    # Ignores ICMP echo (ping). Namespaced to this container only.
+    sysctls: { net.ipv4.icmp_echo_ignore_all: 1 }
+    networks: { scan-net: { ipv4_address: 172.30.0.40 } }
+networks:
+  scan-net:
+    internal: true
+    ipam:
+      config: [{ subnet: 172.30.0.0/24 }]

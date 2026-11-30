@@ -1,0 +1,37 @@
+---
+import { METRICS } from '../../../tools/browser/cvss/cvss.js';
+const entries = Object.entries(METRICS);
+---
+<div class="pb-tool" data-cvss>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:0.75rem">
+    {entries.map(([k, m]) => (
+      <div>
+        <label for={`cv-${k}`}><strong>{m.name}</strong> ({k})</label>
+        <select id={`cv-${k}`} data-metric={k} style="width:100%">
+          {Object.entries(m.values).map(([v, label]) => <option value={v}>{label} ({v})</option>)}
+        </select>
+      </div>
+    ))}
+  </div>
+  <p style="margin-top:1rem"><strong>Score:</strong> <span data-score style="font-size:1.6rem;font-weight:700"></span> <span data-sev></span></p>
+  <p><strong>Vector:</strong> <code data-vector></code></p>
+  <p><small>CVSS v3.1 base score only. Runs entirely in your browser.</small></p>
+</div>
+<script>
+  import { baseScore } from '../../../tools/browser/cvss/cvss.js';
+  const root = document.querySelector<HTMLElement>('[data-cvss]');
+  if (root) {
+    const sels = Array.from(root.querySelectorAll<HTMLSelectElement>('select[data-metric]'));
+    sels.find((s) => s.dataset.metric === 'AV')!.value = 'N';
+    const update = () => {
+      const m: Record<string, string> = {};
+      for (const s of sels) m[s.dataset.metric!] = s.value;
+      const r = baseScore(m);
+      root.querySelector('[data-score]')!.textContent = r.score.toFixed(1);
+      root.querySelector('[data-sev]')!.textContent = r.severity;
+      root.querySelector('[data-vector]')!.textContent = r.vector;
+    };
+    sels.forEach((s) => s.addEventListener('change', update));
+    update();
+  }
+</script>

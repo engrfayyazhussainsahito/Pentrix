@@ -1,0 +1,23 @@
+---
+title: Nmap command explainer
+description: Paste an Nmap command to see what each option does, and get warnings about scope and risky choices.
+kind: tool
+---
+import NmapTool from '@components/tools/NmapTool.astro';
+
+| | |
+|---|---|
+| **License** | MIT |
+| **Source** | `tools/browser/nmap/` in this repository |
+| **Live demo** | Right below |
+| **Used in** | Chapter 3, all labs |
+
+<NmapTool />
+
+## What it does
+
+Breaks a command into its options and explains each in plain language. It also classifies every target as private (safe for a lab), public (needs written authorization), or unknown, and warns about options that are noisy, slow, or intrusive, such as `-A`, `-T5`, `-sU`, and `--script` categories like `vuln` and `brute`.
+
+## What it does not do
+
+It never runs a scan and never sends anything over the network. It covers the commonly used options, and tells you honestly when it does not recognise one. The Nmap manual is the authority.

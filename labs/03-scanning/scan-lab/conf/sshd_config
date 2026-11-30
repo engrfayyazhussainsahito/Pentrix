@@ -1,0 +1,6 @@
+ListenAddress @IP@
+Port 22
+PermitRootLogin no
+PasswordAuthentication yes
+UsePAM no
+PidFile /run/sshd-lab.pid

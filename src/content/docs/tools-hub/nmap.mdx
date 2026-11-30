@@ -1,0 +1,50 @@
+---
+title: Nmap
+description: The standard network scanner for host discovery, port scanning, service detection, and scripted checks.
+kind: tool
+---
+
+| | |
+|---|---|
+| **License** | Nmap Public Source License (NPSL), based on GPLv2 with extra terms. Not an OSI-approved open-source license |
+| **Source** | [github.com/nmap/nmap](https://github.com/nmap/nmap) |
+| **Live demo** | Use the [Nmap command explainer](/tools-hub/nmap-explainer/) to read a command safely |
+| **Used in** | Chapter 3, and most later chapters |
+
+## What it does
+
+Discovers hosts, finds open ports, identifies services and versions, and runs scripts (the Nmap Scripting Engine, NSE) for deeper checks. It also ships with `ncat` (a netcat-style tool) and `nping`.
+
+## Install
+
+```bash
+sudo apt install nmap          # Debian, Ubuntu, Kali
+brew install nmap              # macOS
+```
+
+## Cheat sheet
+
+Commands were run against the Chapter 3 lab. Replace the address with your own authorized target.
+
+| Goal | Command |
+|---|---|
+| Default scan (top 1000 TCP ports) | `nmap -sS -n 172.30.0.10` |
+| No root? Use connect scan | `nmap -sT -n 172.30.0.10` |
+| Every TCP port, with reasons | `nmap -sS -n -p- --reason 172.30.0.10` |
+| Specific ports | `nmap -p 22,80,8080 172.30.0.10` |
+| Service and version detection | `nmap -sV -p 21,22,80 172.30.0.10` |
+| Default scripts | `nmap -sV -sC -p 21,22,80 172.30.0.10` |
+| UDP, a few ports | `nmap -sU -sV -p 161 172.30.0.20` |
+| Ping sweep only | `nmap -sn 172.30.0.0/24` |
+| List targets, send nothing | `nmap -sL -n -iL targets.txt` |
+| Save all formats | `nmap -sV -oA scan1 172.30.0.10` |
+| Save XML for parsing | `nmap -sV -oX scan1.xml 172.30.0.10` |
+| Watch the packets | `nmap -sS -p 80,81 --packet-trace 172.30.0.10` |
+| Exclude a host | `nmap -sS --exclude 172.30.0.5 172.30.0.0/24` |
+
+## Things to remember
+
+- **Port states:** `open` (a service answered), `closed` (the host answered with a reset), `filtered` (no answer, usually a firewall), and combinations such as `open|filtered` for UDP.
+- **`-sV` trusts what the service says**, and its guesses can be wrong. In Chapter 3 it reports Samba as 4.6.2 when the real version is newer.
+- **A silent open port makes `-sV` slow.** Nmap tries many probes and waits for each.
+- **Scripts in the `vuln`, `brute`, `dos`, and `intrusive` categories can harm targets.** Use them only with explicit authorization.

@@ -1,0 +1,136 @@
+---
+title: "Lab 2: Port scanning"
+kind: lab
+difficulty: beginner
+minutes: 50
+sidebar:
+  order: 102
+---
+import LabMeta from '@components/LabMeta.astro';
+import LabScope from '@components/LabScope.astro';
+import Hint from '@components/Hint.astro';
+import Solution from '@components/Solution.astro';
+import Defensive from '@components/Defensive.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+<LabMeta env="docker" compose="labs/03-scanning/scan-lab/docker-compose.yml" />
+<LabScope />
+
+## Setup
+
+Start the fictional lab network and open a shell on your attacker workstation. The first build downloads packages and takes a few minutes. Nothing is published to your machine, and the network is internal.
+
+```bash
+cd labs/03-scanning/scan-lab
+docker compose up -d --build
+docker compose exec attacker bash
+cd /lab/lab-02
+```
+
+The targets are `172.30.0.10` (web), `.20` (infra), `.30` (files), and `.40` (ghost). Your own address is `172.30.0.5`.
+
+## Objective
+
+Run TCP and UDP scans against the web and infra hosts, explain every port state from the packets, and save results in a format a program can read.
+
+## Walkthrough
+
+1. **Default SYN scan:** `nmap -sS -n 172.30.0.10`. Which ports are open? How many closed ports are hidden in the "Not shown" line?
+2. **Every port, with reasons:** `nmap -sS -n -p- --reason 172.30.0.10`. Does a service hide on a high port? What does the REASON column say?
+3. **Reasons for individual ports:** `nmap -sS -n -p 22,80,81,443 --reason 172.30.0.10`. Explain `syn-ack` and `reset`.
+4. **Watch the packets.** Run `nmap -sS -n -p 80,81 --packet-trace 172.30.0.10`, then the same with `-sT -p 80`. Write down which packets each scan sent and received.
+5. **Compare with your own tool.** Use the connect checker from Chapter 1 Lab 5 (or `nmap -sT`) on the same host. Do the results agree?
+6. **UDP:** `nmap -sU --top-ports 20 -n 172.30.0.20`. Which UDP port is open? How long did it take?
+7. **Save and read results:** `nmap -sS -n -p 22,80,8080 -oA scan1 172.30.0.10`, then list the open ports from `scan1.gnmap` with one `grep` command.
+8. **Answer:** Why does the default scan not need `-p-` to find everything in this lab, and why would it not be safe to assume that elsewhere?
+
+## Hints
+
+<Hint n={1}>In the packet trace, `S` is SYN, `SA` is SYN-ACK, and `RA` is RST-ACK.</Hint>
+<Hint n={2}>A connect scan shows `CONN` lines because the operating system makes the connection, not Nmap.</Hint>
+<Hint n={3}>In the grepable file, ports look like `22/open/tcp//ssh///`, so `grep -o` with a pattern can pull them out.</Hint>
+
+## Solution
+
+<Solution>
+
+**Step 1.** Default SYN scan:
+
+```text
+Not shown: 997 closed tcp ports (reset)
+PORT     STATE SERVICE
+22/tcp   open  ssh
+80/tcp   open  http
+8080/tcp open  http-proxy
+```
+
+On the Docker network you will also see a `MAC Address:` line and a small latency, because the hosts are on the same segment.
+
+**Step 2.** All ports:
+
+```text
+Not shown: 65532 closed tcp ports (reset)
+PORT     STATE SERVICE    REASON
+22/tcp   open  ssh        syn-ack ttl 64
+80/tcp   open  http       syn-ack ttl 64
+8080/tcp open  http-proxy syn-ack ttl 64
+```
+
+Nothing hides on a high port here, and on a quiet local network the whole scan takes a few seconds.
+
+**Step 3.** Reasons:
+
+```text
+22/tcp  open   ssh        syn-ack ttl 64
+80/tcp  open   http       syn-ack ttl 64
+81/tcp  closed hosts2-ns  reset ttl 64
+443/tcp closed https      reset ttl 64
+```
+
+`syn-ack` means the port answered a SYN with SYN-ACK (open). `reset` means the host answered with a reset (closed). The service names for closed ports are only the usual names for those numbers.
+
+**Step 4.** Packet traces (abridged, addresses and timings will differ):
+
+```text
+SYN scan (-sS)
+SENT TCP 172.30.0.5:51106 > 172.30.0.10:80  S
+SENT TCP 172.30.0.5:51106 > 172.30.0.10:81  S
+RCVD TCP 172.30.0.10:80  > 172.30.0.5:51106 SA
+RCVD TCP 172.30.0.10:81  > 172.30.0.5:51106 RA
+
+Connect scan (-sT)
+CONN TCP 172.30.0.5 > 172.30.0.10:80 => Operation now in progress
+CONN TCP 172.30.0.5 > 172.30.0.10:80 => Connected
+```
+
+The SYN scan sends only SYN packets. The open port answers `SA` and the closed one answers `RA`. After the `SA`, your kernel resets the half-open connection, which is why the handshake never completes. The connect scan asks the operating system to connect, so Nmap sees only the result, and the target sees a full handshake.
+
+**Step 5.** A connect checker and `nmap -sT` agree on which ports are open. Nmap is much faster and handles retries and timing.
+
+**Step 6.** UDP:
+
+```text
+161/udp   open   snmp
+53/udp    closed domain
+...       (the other ports are closed)
+```
+
+Only `161/udp` is open. On a real network Linux rate-limits ICMP port-unreachable errors, so you may instead see many ports reported as `open|filtered` and a much longer run. The scan was fast when it was verified because it ran over loopback.
+
+**Step 7.** For example: `grep -o '[0-9]*/open/tcp//[a-z-]*' scan1.gnmap`, which prints `22/open/tcp//ssh`, `80/open/tcp//http`, and `8080/open/tcp//http-proxy`. The three files created are `scan1.nmap`, `scan1.xml`, and `scan1.gnmap`.
+
+**Step 8.** The lab has no service above port 1000 except 8080, which is in the default list. A real system may run services on unusual ports, which a default scan misses, so scan all ports when the scope allows it.
+
+</Solution>
+
+## Defensive takeaways
+
+<Defensive>
+
+- Every open port is attack surface. The strongest response to a scan is having fewer things to find.
+- Both scan types leave traces: SYN floods of resets in firewall logs, and completed connections in service logs.
+- Restrict management ports (SSH, database, monitoring) to the networks that need them.
+
+</Defensive>
+
+<CompleteButton label="Mark lab complete" />

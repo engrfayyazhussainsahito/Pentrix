@@ -1,0 +1,191 @@
+---
+title: "Lab 4: HTTP content discovery"
+kind: lab
+difficulty: intermediate
+minutes: 60
+sidebar:
+  order: 104
+---
+import LabMeta from '@components/LabMeta.astro';
+import LabScope from '@components/LabScope.astro';
+import Hint from '@components/Hint.astro';
+import Solution from '@components/Solution.astro';
+import Defensive from '@components/Defensive.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+<LabMeta env="docker" compose="labs/03-scanning/scan-lab/docker-compose.yml" />
+<LabScope />
+
+## Setup
+
+Start the fictional lab network (see Lab 1 for details) and open a shell on the attacker workstation:
+
+```bash
+cd labs/03-scanning/scan-lab
+docker compose up -d --build
+docker compose exec attacker bash
+cd /lab/lab-04
+```
+
+Files here: `paths.txt` (35 candidate paths) and `dirscan_starter.py`. The web host runs two sites: **port 80** returns a real 404 for missing pages, and **port 8080** returns a friendly page with status `200` for anything missing (a soft 404).
+
+## Objective
+
+Find the real files on both sites with a tool you write, make it robust against soft 404s, and compare it with `gobuster` and `ffuf`.
+
+## Walkthrough
+
+1. **Look first.** `curl -i http://172.30.0.10/nope` and `curl -i http://172.30.0.10:8080/nope`. How do the responses differ, and how large is each body?
+2. **Count the naive way.** On port 8080, how many of the 35 paths return status 200?
+3. **Write the tool.** Complete `dirscan_starter.py`: learn the not-found signature from three random paths, skip matching responses, follow 301/302 redirects once to learn the final status, enforce the private-address guard, and fail clearly if the server is unreachable.
+4. **Run it** on `http://172.30.0.10` and `http://172.30.0.10:8080`.
+5. **Compare with gobuster:** `gobuster dir -u http://172.30.0.10:8080 -w paths.txt`. What happens? Then add `--exclude-length` with the not-found body size.
+6. **Compare with ffuf:** `ffuf -s -u http://172.30.0.10:8080/FUZZ -w paths.txt`, then add `-fs` with the same size.
+7. **Look at Nmap's opinion:** `nmap -n -p 8080 --script http-git,http-open-proxy 172.30.0.10`. Are its claims true?
+8. **Open the interesting files** with `curl` and note what each contains. Which ones are findings?
+
+## Hints
+
+<Hint n={1}>A directory requested without a trailing slash usually returns a 301 to the slash version.</Hint>
+<Hint n={2}>Use `urllib.request.build_opener` with a handler whose `redirect_request` returns `None` to stop redirects.</Hint>
+<Hint n={3}>The soft-404 page is exactly 95 bytes on port 8080, and the real 404 on port 80 is a different size.</Hint>
+
+## Solution
+
+<Solution>
+
+```python
+"""Usage: python3 dirscan.py http://172.30.0.10:8080 paths.txt
+Content discovery with soft-404 detection. Standard library only."""
+import ipaddress
+import random
+import socket
+import string
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None                      # report 301/302 ourselves instead of following
+
+
+OPENER = urllib.request.build_opener(NoRedirect)
+
+
+def fetch(url):
+    """Returns (status, body_length, location). Raises OSError if the server cannot be reached."""
+    try:
+        with OPENER.open(url, timeout=3) as r:
+            return r.status, len(r.read()), r.headers.get("Location")
+    except urllib.error.HTTPError as e:
+        return e.code, len(e.read()), e.headers.get("Location")
+    except urllib.error.URLError as e:
+        raise OSError(e.reason)
+
+
+def main():
+    base, wordlist = sys.argv[1].rstrip("/"), sys.argv[2]
+    parsed = urllib.parse.urlparse(base)
+    ip = ipaddress.ip_address(socket.gethostbyname(parsed.hostname))
+    if not (ip.is_private or ip.is_loopback):
+        sys.exit(f"Refusing {parsed.hostname} ({ip}): only private or loopback lab addresses are allowed.")
+
+    # Learn what a "not found" page looks like: three random paths that cannot exist.
+    try:
+        probes = [fetch(f"{base}/{''.join(random.choices(string.ascii_lowercase, k=14))}") for _ in range(3)]
+    except OSError as e:
+        sys.exit(f"Cannot reach {base}: {e}. Results would be meaningless.")
+    baseline = {(s, n) for s, n, _ in probes}
+    soft = len(baseline) == 1 and probes[0][0] == 200
+    print(f"not-found signature: status {probes[0][0]}, {probes[0][1]} bytes" + ("  (SOFT 404: missing pages return 200)" if soft else ""))
+
+    found = 0
+    for path in (p.strip() for p in open(wordlist) if p.strip()):
+        status, length, loc = fetch(f"{base}/{path}")
+        if (status, length) in baseline:
+            continue                       # looks exactly like the not-found page
+        note = ""
+        if status in (301, 302) and loc:
+            target = urllib.parse.urlparse(loc).path
+            final, _, _ = fetch(f"{base}{target}")
+            note = f" -> {target} ({final})"
+        print(f"{status}  {length:>5}  /{path}{note}")
+        found += 1
+        time.sleep(0.02)
+    print(f"{found} interesting paths")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+Step 2: `curl` shows port 80 answering `404 Not Found` and port 8080 answering `200 OK` with a short "Sorry, we could not find that page." body of 95 bytes. A status-only check on port 8080 reports **31 of the 35** words as found.
+
+Port 80:
+
+```text
+not-found signature: status 404, 162 bytes
+301    178  /admin -> /admin/ (200)
+301    178  /api -> /api/ (403)
+200     56  /api/status.json
+200     99  /config.php.bak
+200     21  /.git/HEAD
+200    120  /index.html
+301    178  /private -> /private/ (200)
+200     54  /robots.txt
+301    178  /uploads -> /uploads/ (403)
+9 interesting paths
+```
+
+Port 8080 (the same 9, with `/private` ending in 403 because only port 80 enables directory listing there):
+
+```text
+not-found signature: status 200, 95 bytes  (SOFT 404: missing pages return 200)
+301    178  /admin -> /admin/ (200)
+...
+301    178  /private -> /private/ (403)
+...
+9 interesting paths
+```
+
+The guard refuses `http://8.8.8.8` with `Refusing 8.8.8.8 (8.8.8.8): only private or loopback lab addresses are allowed.` and a stopped server gives `Cannot reach ...` instead of "0 interesting paths".
+
+**gobuster (3.6)** on port 80 prints the same nine paths. On port 8080 it stops with `Error: the server returns a status code that matches the provided options for non existing urls ... => 200 (Length: 95)`. With `--exclude-length 95` it prints the nine paths again. **ffuf (2.1.0)** on port 8080 prints all 35 words unfiltered, and exactly the nine real ones with `-fs 95`.
+
+**Nmap scripts on 8080** produce false positives:
+
+```text
+| http-git: 
+|   172.30.0.10:8080/.git/
+|     Git repository found!
+|     Repository description: <html><body><h1>Sorry, we could not find that page.</h1>...
+|_http-open-proxy: Proxy might be redirecting requests
+```
+
+The "repository description" is the soft-404 page itself. There is no repository, only a one-line `HEAD` file. The "open proxy" claim is the same effect.
+
+**Findings:**
+
+- `/config.php.bak` (99 bytes): a backup of a configuration file with database credentials (fictional here). High value and must be reported, never reused.
+- `/.git/HEAD`: discloses the branch name only. Low severity by itself, because no repository objects are served.
+- `/private/` with directory listing (port 80) and `/api/status.json`, which reveals an application version and a build string.
+- `/uploads/` and `/api/` exist but return 403, so they are protected, not absent.
+
+</Solution>
+
+## Defensive takeaways
+
+<Defensive>
+
+- Keep backups, configuration, and repository data out of web roots, and deploy from a clean build rather than copying a working directory.
+- Turn off directory listing, and return the same status for "forbidden" and "missing" where hiding existence matters.
+- Alert on bursts of 404s from one address. Content discovery is noisy by nature.
+- A friendly "not found" page that returns 200 breaks monitoring and scanners alike. Return real 404 status codes.
+
+</Defensive>
+
+<CompleteButton label="Mark lab complete" />

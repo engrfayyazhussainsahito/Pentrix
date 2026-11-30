@@ -1,0 +1,16 @@
+# Your lab "attacker" workstation, with the tools used in Chapter 3.
+FROM ubuntu:24.04
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      nmap smbclient snmp redis-tools curl python3 lftp dnsutils iputils-ping netcat-openbsd iproute2 jq less ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+# gobuster and ffuf: pinned release binaries (the versions this chapter was checked with).
+RUN set -eux; ARCH="$(dpkg --print-architecture)"; \
+    GB="x86_64"; [ "$ARCH" = "arm64" ] && GB="arm64"; \
+    curl -sSL -o /tmp/ffuf.tgz "https://github.com/ffuf/ffuf/releases/download/v2.1.0/ffuf_2.1.0_linux_${ARCH}.tar.gz"; \
+    tar xzf /tmp/ffuf.tgz -C /usr/local/bin ffuf; \
+    curl -sSL -o /tmp/gobuster.tgz "https://github.com/OJ/gobuster/releases/download/v3.6.0/gobuster_Linux_${GB}.tar.gz"; \
+    tar xzf /tmp/gobuster.tgz -C /usr/local/bin gobuster; \
+    rm -f /tmp/*.tgz
+COPY attacker /lab
+WORKDIR /lab
+CMD ["sleep", "infinity"]

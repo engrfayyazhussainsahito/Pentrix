@@ -1,0 +1,4 @@
+<?php
+// FICTIONAL training data, not real credentials
+$db_user = "app";
+$db_pass = "Spring2024!";

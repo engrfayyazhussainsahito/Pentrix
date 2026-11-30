@@ -1,0 +1,35 @@
+<div class="pb-tool" data-nmaptool>
+  <label for="nm-in"><strong>Nmap command</strong></label>
+  <input id="nm-in" type="text" value="nmap -sS -p- -T4 --open 172.30.0.10" spellcheck="false" autocomplete="off" style="width:100%;font-family:var(--sl-font-mono);padding:0.5rem" />
+  <div class="pb-row"><button type="button" class="pb-btn" data-act="go">Explain</button></div>
+  <h3>Options</h3><ul data-items></ul>
+  <h3>Targets</h3><ul data-targets></ul>
+  <h3>Warnings</h3><ul data-warnings aria-live="polite"></ul>
+  <p><small>This tool only reads the text of the command. It never runs a scan.</small></p>
+</div>
+<script>
+  import { explain } from '../../../tools/browser/nmap/nmap.js';
+  const root = document.querySelector<HTMLElement>('[data-nmaptool]');
+  if (root) {
+    const input = root.querySelector<HTMLInputElement>('#nm-in')!;
+    const fill = (sel: string, rows: [string, string, string?][], empty: string) => {
+      const ul = root.querySelector<HTMLElement>(sel)!; ul.replaceChildren();
+      if (!rows.length) { const li = document.createElement('li'); li.textContent = empty; ul.append(li); return; }
+      for (const [head, body, color] of rows) {
+        const li = document.createElement('li'); const b = document.createElement('code'); b.textContent = head;
+        li.append(b, document.createTextNode(' ' + body));
+        if (color) li.style.color = color;
+        ul.append(li);
+      }
+    };
+    const run = () => {
+      const r = explain(input.value);
+      fill('[data-items]', r.items.map((i) => [i.token, i.meaning]), 'No options.');
+      fill('[data-targets]', r.targets.map((t) => [t.target, `${t.verdict.toUpperCase()}: ${t.reason}`, t.verdict === 'public' ? 'var(--pb-fail)' : undefined]), 'No target given.');
+      fill('[data-warnings]', r.warnings.map((w) => ['!', w, 'var(--pb-amber)']), 'No warnings.');
+    };
+    root.querySelector('[data-act=go]')!.addEventListener('click', run);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); });
+    run();
+  }
+</script>

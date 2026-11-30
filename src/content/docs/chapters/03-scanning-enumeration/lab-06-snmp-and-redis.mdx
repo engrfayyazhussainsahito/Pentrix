@@ -1,0 +1,104 @@
+---
+title: "Lab 6: SNMP and Redis"
+kind: lab
+difficulty: intermediate
+minutes: 50
+sidebar:
+  order: 106
+---
+import LabMeta from '@components/LabMeta.astro';
+import LabScope from '@components/LabScope.astro';
+import Hint from '@components/Hint.astro';
+import Solution from '@components/Solution.astro';
+import Defensive from '@components/Defensive.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+<LabMeta env="docker" compose="labs/03-scanning/scan-lab/docker-compose.yml" />
+<LabScope />
+
+## Setup
+
+Start the fictional lab network (see Lab 1 for details) and open a shell on the attacker workstation:
+
+```bash
+cd labs/03-scanning/scan-lab
+docker compose up -d --build
+docker compose exec attacker bash
+cd /lab/lab-06
+```
+
+The infra host (`172.30.0.20`) runs an SNMP agent and a Redis server. Both hold fictional data.
+
+## Objective
+
+Read system information through SNMP, read data from an unauthenticated Redis server, and explain why each exposure is serious. This lab only **reads**. It never changes anything.
+
+## Walkthrough
+
+1. **SNMP system group:** `snmpwalk -v2c -c public -On 172.30.0.20 1.3.6.1.2.1.1`. Find the description, contact, name, and location.
+2. **Wrong community:** `snmpget -v2c -c nottherightone -t 1 -r 0 172.30.0.20 1.3.6.1.2.1.1.5.0`. What happens, and what does it tell you?
+3. **Running processes:** `snmpwalk -v2c -c public 172.30.0.20 1.3.6.1.2.1.25.4.2.1.2`. What software is running?
+4. **Let Nmap check:** `nmap -sU -n -p 161 --script snmp-info,snmp-brute 172.30.0.20`.
+5. **Redis server info:** `redis-cli -h 172.30.0.20 INFO server`. Pick out the version, OS, and port.
+6. **Redis data:** `redis-cli -h 172.30.0.20 DBSIZE`, then `KEYS '*'`, then `GET` on each key.
+7. **Redis configuration (read only):** `redis-cli -h 172.30.0.20 CONFIG GET dir`. What does it return?
+8. **Nmap's view:** `nmap -n -p 6379 --script redis-info 172.30.0.20`.
+9. **Write up** both exposures with evidence, impact, and a fix.
+
+## Hints
+
+<Hint n={1}>The tools show numeric OIDs because the MIB files are not installed. `1.3.6.1.2.1.1.1.0` is the system description, `.5.0` the name.</Hint>
+<Hint n={2}>An SNMP agent that gets the wrong community usually says nothing at all.</Hint>
+<Hint n={3}>`CONFIG GET` only reads a setting. Do not use `CONFIG SET`.</Hint>
+
+## Solution
+
+<Solution>
+
+**SNMP system group** (host-specific strings will differ):
+
+```text
+.1.3.6.1.2.1.1.1.0 = STRING: "Linux <container-id> <host kernel version> #1 SMP ... x86_64"
+.1.3.6.1.2.1.1.4.0 = STRING: "admin@acme-lab.test"
+.1.3.6.1.2.1.1.5.0 = STRING: "infra01"
+.1.3.6.1.2.1.1.6.0 = STRING: "Lab rack 4 (fictional)"
+```
+
+With no authentication you now know the operating system and kernel version (which also reveals the **Docker host's** kernel, because containers share it), an administrator's address, a hostname, and a physical location.
+
+**Wrong community:** `Timeout: No Response from 172.30.0.20.` SNMP agents silently ignore wrong community strings, so the timeout means the string was wrong, not that the service is missing. That is why Nmap's `snmp-brute` is useful. It reports `public - Valid credentials`.
+
+**Processes:** the `hrSWRunName` table lists the process names running on the host, for example `snmpd`, `redis-server`, and `sshd` (the exact list varies). It tells an attacker what is running, which tells them what to try next.
+
+**Nmap `snmp-info`:** `enterprise: net-snmp`, plus the engine ID and uptime counters.
+
+**Redis:**
+
+```text
+redis_version:7.0.15
+os:Linux <host kernel version> x86_64
+tcp_port:6379
+```
+
+`DBSIZE` is 3, and `KEYS '*'` returns `config:api_key`, `note`, and `session:1001`. The values: `GET config:api_key` returns `LAB-FAKE-KEY-0000`, `GET session:1001` returns `user=alice;role=staff`, and `GET note` returns `fictional training data`. `CONFIG GET dir` returns the server's working directory (usually `/` here). Nmap's `redis-info` reports the same facts, plus the role (`master`) and connected clients.
+
+| Finding | Impact | Fix |
+|---|---|---|
+| SNMP v2c with community `public` | System, process, and network information to anyone who can reach UDP 161; cleartext community | Disable SNMP or move to SNMPv3; change defaults; restrict by source address and view |
+| Redis without authentication | Anyone can read and modify all data, such as sessions and API keys. Configuration commands can also be abused to write files on the host, which is covered in a later chapter | Bind to a private interface, set a password and ACLs, and firewall the port |
+
+Why you stop at reading: writing or reconfiguring a production system, even to "prove" a point, is not part of recon, and may break the service or the agreement.
+
+</Solution>
+
+## Defensive takeaways
+
+<Defensive>
+
+- Do not run SNMP v1 or v2c with default community strings. Use SNMPv3 with authentication and encryption, read-only views, and source restrictions.
+- Never expose Redis to untrusted networks. Set `bind`, a strong password or ACL, and keep it behind a firewall.
+- Keep secrets (API keys, sessions) out of caches that anyone on the network can read.
+
+</Defensive>
+
+<CompleteButton label="Mark lab complete" />

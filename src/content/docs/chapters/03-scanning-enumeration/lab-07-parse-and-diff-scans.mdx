@@ -1,0 +1,162 @@
+---
+title: "Lab 7: Parse and diff scans"
+kind: lab
+difficulty: intermediate
+minutes: 55
+sidebar:
+  order: 107
+---
+import LabMeta from '@components/LabMeta.astro';
+import LabScope from '@components/LabScope.astro';
+import Hint from '@components/Hint.astro';
+import Solution from '@components/Solution.astro';
+import Defensive from '@components/Defensive.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+<LabMeta env="docker" compose="labs/03-scanning/scan-lab/docker-compose.yml" />
+<LabScope />
+
+## Setup
+
+Start the fictional lab network (see Lab 1 for details) and open a shell on the attacker workstation:
+
+```bash
+cd labs/03-scanning/scan-lab
+docker compose up -d --build
+docker compose exec attacker bash
+cd /lab/lab-07
+```
+
+Files here: `nmapxml_starter.py`. You will scan all three servers twice, with a change in between, and write code that notices the change.
+
+## Objective
+
+Turn Nmap's XML output into an inventory table, and report exactly what appeared, disappeared, or changed between two scans.
+
+## Walkthrough
+
+1. **Baseline scan** (about 20 seconds): `nmap -sV -n -p 1-1000,6379,6380,8080 -oX base.xml 172.30.0.10 172.30.0.20 172.30.0.30`
+2. **Parse it.** Complete `nmapxml_starter.py`: `load()` returns the open ports with service and version, `inventory()` prints a table.
+3. **Make two changes.** On your machine (outside the attacker shell), run:
+
+   ```bash
+   docker compose exec -d infra redis-server --port 6380 --bind 172.30.0.20 --protected-mode no --save ""
+   docker compose exec files pkill vsftpd
+   ```
+
+4. **Scan again** into `after.xml` with the same command.
+5. **Write `diff()`**: print `+` for ports that appeared, `-` for ports that disappeared, and `~` for changed versions.
+6. **Test edge cases:** diffing a file with itself, a missing file, and a corrupted file.
+7. **Answer:** Which of the two changes would worry you more on a real network, and why?
+
+## Hints
+
+<Hint n={1}>`-oX` writes XML. Open it and look at the `host`, `ports`, `port`, `state`, and `service` elements.</Hint>
+<Hint n={2}>Use a dictionary keyed by `(ip, port, protocol)`, and compare the keys with set operations.</Hint>
+<Hint n={3}>Only report ports whose state is `open`, and only for hosts whose status is `up`.</Hint>
+<Hint n={4}>Do not use `nc -l` as the new listener: `-sV` waits a long time on a port that never replies.</Hint>
+
+## Solution
+
+<Solution>
+
+```python
+"""Usage:
+  python3 nmapxml.py inventory scan.xml
+  python3 nmapxml.py diff old.xml new.xml
+Parses `nmap -oX` output. Standard library only."""
+import sys
+import xml.etree.ElementTree as ET
+
+
+def load(path):
+    """Returns {(ip, port, proto): (service, product and version)} for every OPEN port on every host that is up."""
+    try:
+        root = ET.parse(path).getroot()
+    except (OSError, ET.ParseError) as e:
+        sys.exit(f"Cannot read {path}: {e}")
+    found = {}
+    for host in root.findall("host"):
+        if host.find("status").get("state") != "up":
+            continue
+        ip = host.find("address[@addrtype='ipv4']").get("addr")
+        for port in host.findall("ports/port"):
+            if port.find("state").get("state") != "open":
+                continue
+            svc = port.find("service")
+            name = svc.get("name", "?") if svc is not None else "?"
+            detail = " ".join(x for x in (svc.get("product"), svc.get("version")) if x) if svc is not None else ""
+            found[(ip, int(port.get("portid")), port.get("protocol"))] = (name, detail)
+    return found
+
+
+def inventory(path):
+    data = load(path)
+    print(f"{'HOST':<14} {'PORT':<9} {'SERVICE':<14} DETAIL")
+    for (ip, port, proto), (name, detail) in sorted(data.items(), key=lambda kv: (tuple(map(int, kv[0][0].split("."))), kv[0][1])):
+        print(f"{ip:<14} {str(port) + '/' + proto:<9} {name:<14} {detail}")
+    print(f"{len(data)} open ports on {len({k[0] for k in data})} hosts")
+
+
+def diff(old_path, new_path):
+    old, new = load(old_path), load(new_path)
+    for key in sorted(new.keys() - old.keys()):
+        print(f"+ {key[0]} {key[1]}/{key[2]} {new[key][0]} {new[key][1]}".rstrip())
+    for key in sorted(old.keys() - new.keys()):
+        print(f"- {key[0]} {key[1]}/{key[2]} {old[key][0]} {old[key][1]}".rstrip())
+    for key in sorted(old.keys() & new.keys()):
+        if old[key] != new[key]:
+            print(f"~ {key[0]} {key[1]}/{key[2]} {old[key][1]} -> {new[key][1]}")
+    if old == new:
+        print("no changes")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "inventory":
+        inventory(sys.argv[2])
+    elif len(sys.argv) == 4 and sys.argv[1] == "diff":
+        diff(sys.argv[2], sys.argv[3])
+    else:
+        sys.exit(__doc__)
+```
+
+`python3 nmapxml.py inventory base.xml`:
+
+```text
+HOST           PORT      SERVICE        DETAIL
+172.30.0.10    22/tcp    ssh            OpenSSH 9.6p1 Ubuntu 3ubuntu13.20
+172.30.0.10    80/tcp    http           nginx 1.24.0
+172.30.0.10    8080/tcp  http           nginx 1.24.0
+172.30.0.20    22/tcp    ssh            OpenSSH 9.6p1 Ubuntu 3ubuntu13.20
+172.30.0.20    199/tcp   smux           Linux SNMP multiplexer
+172.30.0.20    6379/tcp  redis          Redis key-value store 7.0.15
+172.30.0.30    21/tcp    ftp            vsftpd 3.0.5
+172.30.0.30    139/tcp   netbios-ssn    Samba smbd 4.6.2
+172.30.0.30    445/tcp   netbios-ssn    Samba smbd 4.6.2
+9 open ports on 3 hosts
+```
+
+`python3 nmapxml.py diff base.xml after.xml`:
+
+```text
++ 172.30.0.20 6380/tcp redis Redis key-value store
+- 172.30.0.30 21/tcp ftp vsftpd 3.0.5
+```
+
+Diffing a file with itself prints `no changes`. A missing or corrupted file stops with a message such as `Cannot read nope.xml: ...` and exit code 1 instead of a Python traceback.
+
+The new Redis instance on port 6380 would worry you more. A new, unexpected listener that anyone can connect to, with protection mode off, suggests an unauthorized or careless deployment, and an unauthenticated Redis is a serious exposure. A service disappearing is usually an outage or a planned change, but it deserves a question too. The point of diffing is to turn two long scans into the one or two lines a human needs to look at.
+
+</Solution>
+
+## Defensive takeaways
+
+<Defensive>
+
+- Scan your own network on a schedule and diff the results. New listeners are the cheapest early warning there is.
+- Keep scan results as data (XML), not screenshots, so tooling can compare and alert on them.
+- Combine diffs with an asset inventory: a new port on a known host is a change, and a new host is a discovery.
+
+</Defensive>
+
+<CompleteButton label="Mark lab complete" />

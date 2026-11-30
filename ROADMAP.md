@@ -20,7 +20,7 @@ Legend: Done / In progress / Planned. Each chapter targets 7+ labs. Lab status "
 | 0 | Legal, ethics, lab safety | Planned | 0/7 | Planned | n/a |
 | 1 | Foundations | Done (5 pages) | 8/8 written; 5 verified by running, 3 untested (1, 3, 8) | Done (10 questions) | Done (8 tools) |
 | 2 | Recon and OSINT | Done (5 pages) | 8/8 written; 7 verified by running, 1 untested in Docker (5 verified against real nginx) | Done (10 questions) | Done (8 tools) |
-| 3 | Scanning and enumeration | Planned | 0/7 | Planned | Planned |
+| 3 | Scanning and enumeration | Done (5 pages) | 8/8 written; 7 verified against real services and tools, 1 reasoned only (see log) | Done (10 questions) | Done (10 tools) |
 | 4 | Web I (OWASP Top 10:2025) | Planned | 0/7 | Planned | Planned |
 | 5 | Web II (APIs, auth) | Planned | 0/7 | Planned | Planned |
 | 6 | Network attacks | Planned | 0/7 | Planned | Planned |
@@ -49,9 +49,11 @@ Legend: Done / In progress / Planned. Each chapter targets 7+ labs. Lab status "
 | Subnet calculator | Browser | Done |
 | tcpdump, Wireshark, curl, OpenSSL, PowerShell | Guide | Done |
 | HTTP header analyzer, Scope checker | Browser | Done |
+| CVSS 3.1 calculator, Nmap command explainer | Browser | Done |
 | dig, dnspython, jq, ExifTool | Guide | Done |
-| JWT decoder, cipher playgrounds, recipe builder, regex tester, CVSS calculator, password strength | Browser | Planned |
-| Nmap, Burp, Wireshark, Metasploit, Hashcat, John, Ghidra and others | Guide | Planned (with their chapters) |
+| Nmap, gobuster, ffuf, smbclient, snmpwalk, redis-cli | Guide | Done |
+| JWT decoder, cipher playgrounds, recipe builder, regex tester, password strength | Browser | Planned |
+| Burp, Metasploit, Hashcat, John, Ghidra and others | Guide | Planned (with their chapters) |
 
 ## Decisions
 
@@ -87,3 +89,22 @@ Browser tools: 14 unit tests pass (`npm test`).
 | 8 Search operators | Verified: 10 queries checked against hand-computed counts. The first draft mishandled `-site:`; fixed |
 
 Browser tools: 24 unit tests pass (`npm test`). Site tests: 54 pages crawled with no broken internal links, and browser end-to-end checks pass at 390px width.
+
+## Lab verification log (Chapter 3)
+
+The scan lab is a Docker network of fictional hosts built from `ubuntu:24.04`. The build sandbox is also Ubuntu 24.04, so I installed the same packages (nginx 1.24.0, OpenSSH 9.6p1, vsftpd 3.0.5, Samba 4.19.5, Redis 7.0.15, Net-SNMP) and ran them with the lab's own configuration templates and content on loopback addresses, then used real Nmap 7.94, smbclient, lftp, snmpwalk, redis-cli, gobuster 3.6.0, and ffuf 2.1.0 against them.
+
+| Lab | Status |
+|---|---|
+| 1 Host discovery | Target-list script verified (including the public-range guard and `nmap -sL`). The host-discovery behaviour on the Docker network (ARP vs ICMP vs TCP probes, the host that ignores ping) is **reasoned from how Nmap works and not captured**: loopback cannot reproduce ARP. The `net.ipv4.icmp_echo_ignore_all` container sysctl is untested |
+| 2 Port scanning | Verified: SYN and connect scans, all-port scan with reasons, packet traces, output formats, UDP scan. On loopback the UDP scan is fast; real networks rate-limit ICMP, which the lab text says |
+| 3 Service detection | Verified: banners by hand, `-sV`, `-sC`, UDP `-sV`; Nmap's Samba version guess (4.6.2) against the real 4.19.5 |
+| 4 HTTP content discovery | Verified on a real nginx for both the hard-404 and soft-404 sites: the Python tool, gobuster, ffuf, and the Nmap false positives |
+| 5 FTP and SMB | Verified with lftp, smbclient, and Nmap scripts against real vsftpd and Samba. `smb-os-discovery` and `smb-enum-shares` print nothing here, which the lab says |
+| 6 SNMP and Redis | Verified with snmpwalk, snmpget, redis-cli and Nmap scripts. Host-specific strings (kernel, process list) are described generally |
+| 7 Parse and diff scans | Verified with real XML from two scans before and after a change. The XML parser handles missing and corrupted files |
+| 8 Vulnerability triage | Verified: CVSS 3.1 implemented in Python and JavaScript agree on all 2,592 vector combinations and match published examples; both rankings are real output |
+
+Not yet run: the Docker build itself (all three Dockerfiles and the Compose file; YAML and shell syntax are checked), the container ports and addresses, OS detection (`-O`), and `docker compose exec ... pkill vsftpd`. Two sandbox artifacts were filtered when documenting output: the sandbox's own control port 2024, and port 199 (snmpd listens on all addresses on one machine, but only on the infra host in the lab).
+
+Browser tools: 36 unit tests pass (`npm test`).

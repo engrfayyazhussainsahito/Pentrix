@@ -1,0 +1,6 @@
+{
+  "172.30.0.10": { "name": "web: intranet web server", "criticality": 2, "exposure": "internal" },
+  "172.30.0.20": { "name": "infra: monitoring and cache server", "criticality": 2, "exposure": "internal" },
+  "172.30.0.30": { "name": "files: file server (holds payroll)", "criticality": 3, "exposure": "internal" },
+  "172.30.0.40": { "name": "ghost: legacy jump host", "criticality": 2, "exposure": "internet" }
+}

@@ -1,0 +1,115 @@
+---
+title: "Lab 5: FTP and SMB"
+kind: lab
+difficulty: intermediate
+minutes: 50
+sidebar:
+  order: 105
+---
+import LabMeta from '@components/LabMeta.astro';
+import LabScope from '@components/LabScope.astro';
+import Hint from '@components/Hint.astro';
+import Solution from '@components/Solution.astro';
+import Defensive from '@components/Defensive.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+<LabMeta env="docker" compose="labs/03-scanning/scan-lab/docker-compose.yml" />
+<LabScope />
+
+## Setup
+
+Start the fictional lab network (see Lab 1 for details) and open a shell on the attacker workstation:
+
+```bash
+cd labs/03-scanning/scan-lab
+docker compose up -d --build
+docker compose exec attacker bash
+cd /lab/lab-05
+```
+
+The files host (`172.30.0.30`) runs vsftpd and Samba. Everything on it is fictional training data.
+
+## Objective
+
+Determine what an anonymous visitor can see and read over FTP and SMB, and which of that is a finding.
+
+## Walkthrough
+
+1. **FTP, the quick way:** `nmap -n -p 21 --script ftp-anon 172.30.0.30`.
+2. **FTP, by hand:** `lftp -u anonymous,anonymous -e 'ls; ls pub; cat pub/readme.txt; cat pub/backup_notes.txt; bye' 172.30.0.30`. What is there, and does any of it need protecting?
+3. **List SMB shares without a password:** `smbclient -L //172.30.0.30 -N`.
+4. **Open the public share:** `smbclient //172.30.0.30/public -N -c 'ls'`, then download a file with `-c 'get handbook.txt'` and read it.
+5. **Try the staff share:** `smbclient //172.30.0.30/staff -N -c 'ls'`. What does the error tell you?
+6. **Protocol check:** `nmap -n -p 445 --script smb-protocols 172.30.0.30`.
+7. **Signing:** from Lab 3, what did `smb2-security-mode` say about message signing?
+8. **Write up** each exposure with its evidence and a recommended fix.
+
+## Hints
+
+<Hint n={1}>`-N` tells `smbclient` not to ask for a password, which tries an anonymous or guest connection.</Hint>
+<Hint n={2}>`IPC$` is a special administrative share used for communication. It is normal to see it.</Hint>
+<Hint n={3}>An access-denied error and a "no such share" error are different, and the difference leaks information.</Hint>
+
+## Solution
+
+<Solution>
+
+**FTP.** `ftp-anon` reports `Anonymous FTP login allowed (FTP code 230)` and a listing of one directory, `pub`. By hand:
+
+```text
+drwxr-xr-x    2 0        0            4096 ... pub
+-rw-r--r--    1 0        0             114 ... backup_notes.txt
+-rw-r--r--    1 0        0              56 ... readme.txt
+FICTIONAL. Public FTP area. Please do not upload files.
+FICTIONAL TRAINING DATA
+backup job finished 2024-11-02
+service account: svc_backup (password stored in the vault)
+```
+
+Anonymous read access is the finding. The `backup_notes.txt` file does not belong on a public server: it names an internal service account and shows backup timing, which helps an attacker. File dates and sizes will differ.
+
+**SMB shares:**
+
+```text
+	Sharename       Type      Comment
+	---------       ----      -------
+	public          Disk      Public documents
+	staff           Disk      Staff only
+	IPC$            IPC       IPC Service (Lab File Server)
+SMB1 disabled -- no workgroup available
+```
+
+The public share lists `handbook.txt` and `wifi.txt`, readable without any credentials:
+
+```text
+  wifi.txt                            N       40  ...
+  handbook.txt                        N       46  ...
+```
+
+The staff share answers `tree connect failed: NT_STATUS_ACCESS_DENIED`. That proves the share **exists** and that anonymous access is correctly refused. Share names are already revealed by the listing, which is why exposing the list matters: `staff` tells an attacker where the payroll data lives.
+
+**Protocols and signing:** `smb-protocols` lists the dialects 2:0:2, 2:1:0, 3:0:0, 3:0:2, and 3:1:1, so only SMB2 and SMB3 are enabled, and the old SMB1 is off, which is good. Signing is "enabled but not required", so an attacker on the network path could tamper with or relay sessions.
+
+| Finding | Evidence | Suggested fix |
+|---|---|---|
+| Anonymous FTP with an internal note | `ftp-anon`, `cat pub/backup_notes.txt` | Disable anonymous FTP or remove sensitive files; use SFTP |
+| Guest access to a public SMB share | `smbclient -L`, `get handbook.txt` | Confirm the share is intentionally public, and limit content |
+| Share names disclosed anonymously | `smbclient -L //host -N` | Restrict anonymous share listing |
+| SMB signing not required | `smb2-security-mode` | Require signing |
+
+Not found with these tools: some Nmap SMB scripts (`smb-os-discovery`, `smb-enum-shares`) print nothing against this server, so `smbclient` is the reliable way to see the shares.
+
+</Solution>
+
+## Defensive takeaways
+
+<Defensive>
+
+- Disable anonymous FTP unless the service is meant to be public, and prefer SFTP, which encrypts everything.
+- Review what guest and anonymous users can read, and restrict listing of share names.
+- Require SMB signing and disable SMB1. Use per-user permissions on sensitive shares.
+- Never leave operational notes (accounts, schedules) on any public share.
+
+</Defensive>
+
+<CompleteButton label="Mark lab complete" />

@@ -1,0 +1,3 @@
+FICTIONAL TRAINING DATA
+backup job finished 2024-11-02
+service account: svc_backup (password stored in the vault)

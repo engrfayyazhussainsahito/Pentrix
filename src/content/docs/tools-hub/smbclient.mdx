@@ -1,0 +1,30 @@
+---
+title: smbclient
+description: Command-line client for SMB/CIFS file shares, from the Samba suite.
+kind: tool
+---
+
+| | |
+|---|---|
+| **License** | GPL-3.0-or-later (Samba) |
+| **Source** | [gitlab.com/samba-team/samba](https://gitlab.com/samba-team/samba) |
+| **Live demo** | None (installable tool) |
+| **Used in** | Chapter 3 lab 5 |
+
+## Install
+
+```bash
+sudo apt install smbclient
+```
+
+## Cheat sheet
+
+| Goal | Command |
+|---|---|
+| List shares without a password | `smbclient -L //172.30.0.30 -N` |
+| Open a share | `smbclient //172.30.0.30/public -N` |
+| Run commands non-interactively | `smbclient //172.30.0.30/public -N -c 'ls'` |
+| Download a file | `smbclient //172.30.0.30/public -N -c 'get handbook.txt'` |
+| With a username | `smbclient //host/share -U alice` |
+
+`-N` means "no password" (an anonymous or guest attempt). `NT_STATUS_ACCESS_DENIED` means the share exists but your access was refused, which is itself useful information.

@@ -1,0 +1,34 @@
+---
+title: redis-cli
+description: Command-line client for Redis servers.
+kind: tool
+---
+
+| | |
+|---|---|
+| **License** | BSD-3-Clause for Redis 7.0 (later Redis releases use different licenses) |
+| **Source** | [github.com/redis/redis](https://github.com/redis/redis) |
+| **Live demo** | None (installable tool) |
+| **Used in** | Chapter 3 lab 6 |
+
+## Install
+
+```bash
+sudo apt install redis-tools
+```
+
+## Cheat sheet
+
+Run these only against servers you are authorized to test. The lab server holds fictional data.
+
+| Goal | Command |
+|---|---|
+| Is it reachable and unauthenticated? | `redis-cli -h 172.30.0.20 PING` (answer `PONG`) |
+| Server details | `redis-cli -h 172.30.0.20 INFO server` |
+| Number of keys | `redis-cli -h 172.30.0.20 DBSIZE` |
+| List keys | `redis-cli -h 172.30.0.20 KEYS '*'` |
+| Read a value | `redis-cli -h 172.30.0.20 GET config:api_key` |
+
+`NOAUTH Authentication required` means a password is set. On a busy production server prefer `SCAN` over `KEYS *`, which can block it.
+
+A Redis server reachable by anyone is serious beyond the data in it, because its configuration commands can be abused to write files on the host. That is covered in the exploitation chapter, and this chapter only looks.

@@ -1,0 +1,13 @@
+[
+  { "id": "F01", "host": "172.30.0.30", "title": "Anonymous FTP login enabled", "vector": "AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N" },
+  { "id": "F02", "host": "172.30.0.20", "title": "Redis server accessible without authentication", "vector": "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H" },
+  { "id": "F03", "host": "172.30.0.20", "title": "SNMP community string 'public' accepted", "vector": "AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N" },
+  { "id": "F04", "host": "172.30.0.10", "title": "Apache HTTP Server 2.2.x is end of life", "vector": "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H" },
+  { "id": "F05", "host": "172.30.0.10", "title": "Backup file config.php.bak is downloadable", "vector": "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N" },
+  { "id": "F06", "host": "172.30.0.10", "title": "Full Git repository exposed on port 8080", "vector": "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N" },
+  { "id": "F07", "host": "172.30.0.30", "title": "SMB signing not required", "vector": "AV:A/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N" },
+  { "id": "F08", "host": "172.30.0.10", "title": "Missing HTTP security headers", "vector": "AV:N/AC:L/PR:N/UI:R/S:U/C:L/I:L/A:N" },
+  { "id": "F09", "host": "172.30.0.40", "title": "SSH password authentication enabled", "vector": "AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H" },
+  { "id": "F10", "host": "172.30.0.20", "title": "SNMP exposes system and process information", "vector": "AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N" },
+  { "id": "F11", "host": "172.30.0.10", "title": "Web server version disclosed in headers (nginx/1.24.0)", "vector": "AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N" }
+]

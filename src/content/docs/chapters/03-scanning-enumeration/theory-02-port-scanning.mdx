@@ -1,0 +1,72 @@
+---
+title: "Theory 2: Port scanning"
+description: "SYN and connect scans, port states, UDP, timing, and output formats."
+kind: theory
+minutes: 45
+labs:
+  - lab-02-port-scanning
+  - lab-07-parse-and-diff-scans
+sidebar:
+  order: 12
+---
+import Diagram from '@components/Diagram.astro';
+
+A **port scan** sends probes to ports and classifies each by how the target answers. You met the idea in Chapter 1 when you wrote a connect checker. Now we look at it the way professional scanners do.
+
+## The TCP handshake as a question
+
+To connect, a client sends SYN. An open port replies SYN-ACK. A closed port replies RST (reset). A firewall that drops the packet gives silence. The scanner reads those three answers.
+
+<Diagram caption="What a TCP SYN scan sends and hears for each port state." code={`sequenceDiagram
+  participant S as Scanner
+  participant T as Target
+  S->>T: SYN to port 80 (open)
+  T->>S: SYN, ACK
+  S->>T: RST (scanner never completes the handshake)
+  S->>T: SYN to port 81 (closed)
+  T->>S: RST, ACK
+  S->>T: SYN to port 82 (filtered)
+  Note over T: firewall drops it, no reply`} />
+
+## Port states
+
+| State | Meaning |
+|---|---|
+| **open** | A service accepted the probe |
+| **closed** | The host answered with a reset: reachable, but nothing is listening |
+| **filtered** | No answer (or an ICMP error). A firewall is probably dropping the probes, so Nmap cannot tell whether it is open |
+| **open or filtered** | Typical for UDP, where silence can mean an open port or a dropped packet |
+
+## SYN scan versus connect scan
+
+- A **SYN scan** (`-sS`, the default as root) sends SYN and, on SYN-ACK, answers with RST instead of finishing the handshake. It is fast and many applications never see a connection. It needs raw sockets, so root.
+- A **connect scan** (`-sT`) asks the operating system to connect normally. It needs no privileges, completes the handshake, and so is more likely to appear in service logs.
+
+Neither is invisible. Firewalls and intrusion detection systems log and alert on SYN scans, and the "stealth" nickname is historical. You will see both on the wire in Lab 2.
+
+## UDP scanning
+
+UDP has no handshake. A closed UDP port usually answers with an ICMP port-unreachable. An open one often answers nothing, unless you send a protocol-appropriate payload. Operating systems also **rate-limit** those ICMP errors (Linux commonly allows about one per second), which makes UDP scans slow on real networks. Scan UDP selectively (`--top-ports 20`, or specific ports like 53, 123, and 161) rather than all 65535.
+
+## Choosing ports
+
+Nmap scans the 1000 most common TCP ports by default. That is fast and catches most services, but a service on an unusual port is missed. `-p-` scans all 65535 ports, which on a quiet network takes seconds to minutes and is worth doing in scope. `-F` scans 100 and `--top-ports N` scans the N most common.
+
+## Timing
+
+Timing templates `-T0` to `-T5` trade speed for gentleness. `-T4` suits a reliable network. `-T5` can overwhelm links and miss open ports, and `-T0` and `-T1` are very slow. Prefer explicit controls such as `--max-rate` when a client asks you to limit load. The [Nmap command explainer](/tools-hub/nmap-explainer/) summarizes the options.
+
+## Output formats
+
+`-oN` (normal text), `-oX` (XML, best for programs), `-oG` (grepable), and `-oA name` (all three at once). Always save at least XML. The terminal output vanishes, and the XML is your evidence.
+
+## Defender's view
+
+- Close every port you do not need. Scans make your exposure visible, so the best response is a smaller exposure.
+- Use host and network firewalls to restrict management services to the networks that need them.
+- Alert on scan patterns, but do not rely on it: a slow scan spread over days can slip under thresholds.
+
+## Practice this
+
+- [Lab 2: Port scanning](/chapters/03-scanning-enumeration/lab-02-port-scanning/) runs SYN, connect, all-port, and UDP scans and reads the packets.
+- [Lab 7: Parse and diff scans](/chapters/03-scanning-enumeration/lab-07-parse-and-diff-scans/) works with the XML output.

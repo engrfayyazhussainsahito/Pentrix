@@ -1,0 +1,78 @@
+---
+title: "Theory 4: Service enumeration"
+description: "What common services reveal when asked politely: HTTP, FTP, SMB, SNMP, Redis, and SSH."
+kind: theory
+minutes: 50
+labs:
+  - lab-04-http-content-discovery
+  - lab-05-ftp-and-smb
+  - lab-06-snmp-and-redis
+sidebar:
+  order: 14
+---
+import Diagram from '@components/Diagram.astro';
+
+**Enumeration** means asking a service for everything it will tell you, using its own protocol and normal requests. No exploits are involved. Many serious findings come from services that simply answer anyone.
+
+<Diagram caption="A scan result becomes a list of questions to ask each service." code={`flowchart TD
+  A[Open ports and versions] --> B[HTTP: paths, headers, files]
+  A --> C[FTP: anonymous login, files]
+  A --> D[SMB: shares, signing]
+  A --> E[SNMP: community strings, system data]
+  A --> F[Redis: keys and configuration]
+  A --> G[SSH: banner, allowed authentication]
+  B --> H[Findings with evidence]
+  C --> H
+  D --> H
+  E --> H
+  F --> H
+  G --> H`} />
+
+## HTTP
+
+Web servers are the richest targets. Beyond the front page, look for:
+
+- **Content discovery:** try a wordlist of likely paths (`/admin`, `/backup`, `/.git/HEAD`, `/config.php.bak`) and note status codes. 200 means present, 301 is a redirect (follow it), 403 means it exists but is protected, 404 means absent.
+- **Soft 404s:** some servers return `200` for everything, including missing pages. A status-only scan then reports every word as found. Learn the "not found" signature first (status plus size), then exclude it, exactly like the wildcard problem in DNS.
+- **Exposed files:** backups, configuration, repository metadata, directory listings.
+- **Headers and cookies:** versions, debug values, and missing protections.
+
+## FTP
+
+FTP sends everything, including passwords, in clear text. The key check is **anonymous login**: some servers accept the username `anonymous` and let you read files. Anything found is public by definition, which is exactly why files that do not belong there are a finding.
+
+## SMB (Windows file sharing)
+
+SMB serves shares and is central to Windows networks (Chapter 10) and to Samba on Linux. Enumerate: which shares exist, which allow guest or anonymous access, which SMB protocol versions are enabled, and whether **message signing** is required. Without required signing, an attacker on the network path can tamper with or relay SMB traffic. `NT_STATUS_ACCESS_DENIED` on a share confirms the share exists but your identity is refused.
+
+## SNMP
+
+SNMP manages network devices and servers. Versions 1 and 2c use a **community string** as a shared password, sent in clear text, and the defaults `public` (read) and `private` (write) are very common. A readable agent can reveal the system description, contact, installed software, running processes, interfaces, and routing tables. Data lives in a tree addressed by numeric **OIDs**, such as `1.3.6.1.2.1.1.5.0` for the system name. SNMPv3 adds authentication and encryption. SNMP runs over UDP, and agents ignore requests with the wrong community, so a timeout means "wrong string", not "no service".
+
+## Redis
+
+Redis is an in-memory data store. Older defaults and careless deployments leave it listening with **no password**, so anyone who can reach the port can list and read keys. That can expose sessions, tokens, and cached data, and Redis configuration commands can be abused to write files on the host, which makes an exposed instance far more serious than the data it holds. In this chapter you only look.
+
+## SSH
+
+SSH prints its software version before authentication and advertises which methods it allows (passwords, keys). Password authentication on an exposed host invites guessing. Do not guess passwords in this chapter. That is Chapter 8, and only with authorization.
+
+## Enumerate without breaking things
+
+- Use read-only requests. Do not write, delete, or change configuration.
+- Keep request rates low, and stop if a service starts to struggle.
+- Record the command, time, and result for every finding. Evidence makes a finding credible.
+
+## Defender's view
+
+- Disable anonymous access you do not need, and review what anonymous users can read.
+- Require SMB signing, disable old SMB versions, and restrict shares.
+- Change SNMP defaults, move to SNMPv3, and limit which addresses may query.
+- Bind Redis to localhost or a private interface, and set a password and network rules.
+- Remove backups, notes, and repository metadata from web roots.
+
+## Practice this
+
+- [Lab 4: HTTP content discovery](/chapters/03-scanning-enumeration/lab-04-http-content-discovery/) writes a discovery tool that survives soft 404s.
+- [Lab 5: FTP and SMB](/chapters/03-scanning-enumeration/lab-05-ftp-and-smb/) enumerates anonymous FTP and SMB shares.
+- [Lab 6: SNMP and Redis](/chapters/03-scanning-enumeration/lab-06-snmp-and-redis/) reads system data over SNMP and keys from an open Redis server.

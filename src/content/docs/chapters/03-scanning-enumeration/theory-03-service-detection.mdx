@@ -1,0 +1,63 @@
+---
+title: "Theory 3: Service detection and NSE"
+description: "How version detection works, why it can be wrong, OS fingerprinting, and the Nmap Scripting Engine."
+kind: theory
+minutes: 40
+labs:
+  - lab-03-service-detection
+sidebar:
+  order: 13
+---
+import Diagram from '@components/Diagram.astro';
+
+An open port tells you something is listening. **Service detection** tells you what.
+
+## Banner grabbing
+
+Many services announce themselves the moment you connect, or reply to a simple request. SSH sends `SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.20`. FTP sends `220 (vsFTPd 3.0.5)`. A web server answers a HEAD request with a `Server:` header. Reading these by hand with `nc` or `curl` shows you exactly what a scanner sees, and you will do it in Lab 3.
+
+## Version detection (`-sV`)
+
+Nmap's version detection connects to each open port, sends probes from a database, and matches the responses against signatures. If the service speaks first, it listens. If not, it tries probes in order of how likely they are to work. It reports a product and version, and where it can, extra detail such as the protocol version.
+
+<Diagram caption="How -sV identifies a service." code={`flowchart LR
+  A[Open port found] --> B[Connect and wait for a banner]
+  B -- banner matches a signature --> E[Report product and version]
+  B -- silent --> C[Send probes, most likely first]
+  C --> D{Response matches a signature?}
+  D -- yes --> E
+  D -- no --> F[Report only the port's usual service name]`} />
+
+## It can be wrong, or slow
+
+- **Wrong:** the answer is a best match against known signatures, and a close match can name the wrong version. In Chapter 3's lab, Nmap reports the file server as Samba 4.6.2, while the package actually installed is Samba 4.19.5. Treat a version as a **lead to confirm**, ideally from a second source (a different tool, the service's own output, or the host itself when you have access).
+- **Slow:** a port that opens but never answers forces Nmap to try many probes and wait for each. Limit `-sV` to the ports you care about.
+- **Misleading by design:** services can hide or fake banners. Absence of a version is not absence of a vulnerability.
+
+## OS detection (`-O`)
+
+Operating systems implement TCP/IP slightly differently: initial window sizes, option ordering, how they answer odd packets. Nmap sends a set of probes and compares the replies to a fingerprint database. It needs at least one open and one closed port to be reliable, and root privileges. Results are guesses with a confidence, and virtual networks, containers, and middleboxes can distort them.
+
+## The Nmap Scripting Engine (NSE)
+
+NSE runs small scripts (written in Lua) against hosts and services. Scripts belong to categories:
+
+| Category | Purpose | Risk |
+|---|---|---|
+| `default`, `safe` | Common, low-impact checks (`-sC` runs `default`) | Low |
+| `discovery`, `version` | Gather more information | Low |
+| `auth`, `brute` | Test authentication, try credentials | Can lock accounts |
+| `vuln` | Check for known vulnerabilities | Can be intrusive |
+| `intrusive`, `exploit`, `dos`, `fuzzer` | May crash services or cause damage | High |
+| `external` | Sends data to third-party services | Privacy and scope |
+
+Run only what the rules of engagement allow. Scripts also have false positives. On a server that answers `200` to every path, web scripts can report a hidden Git repository or an open proxy that are not there, as you will see in Lab 4.
+
+## Defender's view
+
+- Do not rely on hiding version banners as protection. It slows lazy scanners, and the real fix is patching.
+- Know that distribution packages **backport** security fixes without changing the visible version number, so a version string alone does not tell you whether a system is vulnerable, in either direction.
+
+## Practice this
+
+- [Lab 3: Service detection](/chapters/03-scanning-enumeration/lab-03-service-detection/) compares banners grabbed by hand with `-sV` and default scripts, and catches a wrong version.

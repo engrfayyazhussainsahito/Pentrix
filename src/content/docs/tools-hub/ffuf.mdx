@@ -1,0 +1,33 @@
+---
+title: ffuf
+description: Fast web fuzzer used for content discovery, parameter fuzzing, and more.
+kind: tool
+---
+
+| | |
+|---|---|
+| **License** | MIT |
+| **Source** | [github.com/ffuf/ffuf](https://github.com/ffuf/ffuf) |
+| **Live demo** | None (installable tool) |
+| **Used in** | Chapter 3 lab 4 |
+
+## Install
+
+Download a release binary from the GitHub releases page, or use your distribution's package if it has one. The commands below were run with version 2.1.0.
+
+## Cheat sheet
+
+| Goal | Command |
+|---|---|
+| Content discovery | `ffuf -u http://172.30.0.10/FUZZ -w paths.txt` |
+| Only print matches (script friendly) | add `-s` |
+| Keep chosen status codes | add `-mc 200,301,403` |
+| Hide responses of a given size | add `-fs 95` |
+| Hide a status code | add `-fc 404` |
+| Fuzz a different spot | put `FUZZ` where the word goes, for example `http://host/?page=FUZZ` |
+
+## Filters are the whole game
+
+By default ffuf reports every response that is not an error. Against a soft-404 server that is every word (35 of 35 in the lab). `-fs` (filter by size) with the size of the fake page leaves only real results (9 of 35). Always learn what "not found" looks like, then filter it.
+
+Only run it against systems you are authorized to test.

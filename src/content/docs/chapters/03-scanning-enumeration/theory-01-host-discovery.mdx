@@ -1,0 +1,68 @@
+---
+title: "Theory 1: Host discovery and scan planning"
+description: "How scanners decide a host is alive, why some hosts hide, and how to plan a scan you are allowed to run."
+kind: theory
+minutes: 40
+labs:
+  - lab-01-host-discovery
+  - lab-07-parse-and-diff-scans
+sidebar:
+  order: 11
+---
+import Diagram from '@components/Diagram.astro';
+
+Before scanning ports you need to know which addresses are worth scanning. **Host discovery** (also called a ping sweep) answers that, and it is also the first place a scan can go wrong: a bad target list means testing the wrong machines.
+
+## How a scanner decides a host is up
+
+No single method works everywhere, so scanners combine several:
+
+| Method | What it sends | Works when |
+|---|---|---|
+| **ARP** | "Who has this address?" on the local network | Target is on the same subnet. Firewalls cannot block it, because hosts must answer ARP to communicate at all |
+| **ICMP echo** | A ping | The target and the path allow ICMP |
+| **TCP SYN or ACK ping** | A SYN (or ACK) to a common port such as 80 or 443 | Any reply, even a reset, proves the host is alive |
+| **UDP ping** | A UDP packet to a closed port | The host answers with an ICMP port-unreachable |
+
+On a local network Nmap uses ARP first, which is why a host that ignores ping still shows up. Across routers it sends an ICMP echo, a SYN to port 443, an ACK to port 80, and an ICMP timestamp request by default. Any reply means "up".
+
+<Diagram caption="One host, two answers: it hides from ping but not from a SYN to an open port." code={`sequenceDiagram
+  participant S as Scanner
+  participant H as Host that ignores ping
+  S->>H: ICMP echo request
+  Note over H: dropped, no reply
+  S->>H: TCP SYN to port 22
+  H->>S: SYN, ACK
+  Note over S: host is up`} />
+
+## When discovery lies
+
+- A host can be **up but silent** to every probe you sent. Then it is reported as down, and you miss it.
+- `-Pn` tells Nmap to skip discovery and assume every address is up. That finds silent hosts, but on a large range it wastes time scanning addresses where nothing lives.
+- Results are a **snapshot**. A laptop that was asleep, or a service that was restarting, may be missing.
+
+## Plan the scan
+
+A scan is something you do to someone else's systems, so plan it:
+
+1. **Start from the scope document.** Convert ranges to an explicit target list and double-check the arithmetic. A mistake of one bit doubles the range. The [Scope checker](/tools-hub/scope-checker/) and `ipaddress` in Python help.
+2. **Write the exclusions down first.** Fragile hosts, third parties, and your own machine (otherwise you scan yourself).
+3. **Use a list scan** (`nmap -sL`) to see exactly which addresses a command would touch, with no traffic sent to them.
+4. **Pick timing and rate** to suit the network. Faster is not better: aggressive scans miss open ports and can knock over fragile devices.
+5. **Agree windows and contacts.** Tell the client when you will scan so a real incident is not mistaken for you, and the reverse.
+6. **Log everything**: the exact command, time, and source address. It protects you and feeds the report.
+
+## Keep and compare results
+
+Save results in a machine-readable format (`-oX` for XML) so you can parse them and compare scans over time. A new open port between two scans is a finding in its own right.
+
+## Defender's view
+
+- ICMP blocking does not hide a host from ARP, TCP probes, or a determined scanner. Treat it as noise reduction, not security.
+- Alert on one source touching many addresses in a short time, and on many connection attempts that end in resets.
+- Keep an asset inventory. The most important question a scan answers for defenders is "what is on my network that I did not know about?"
+
+## Practice this
+
+- [Lab 1: Host discovery](/chapters/03-scanning-enumeration/lab-01-host-discovery/) builds a scoped target list and compares discovery methods against a host that ignores ping.
+- [Lab 7: Parse and diff scans](/chapters/03-scanning-enumeration/lab-07-parse-and-diff-scans/) turns scan output into an inventory and detects change.

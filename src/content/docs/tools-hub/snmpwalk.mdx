@@ -1,0 +1,31 @@
+---
+title: snmpwalk and snmpget
+description: Query SNMP agents from the Net-SNMP command-line tools.
+kind: tool
+---
+
+| | |
+|---|---|
+| **License** | BSD-style (Net-SNMP license) |
+| **Source** | [github.com/net-snmp/net-snmp](https://github.com/net-snmp/net-snmp) |
+| **Live demo** | None (installable tool) |
+| **Used in** | Chapter 3 lab 6 |
+
+## Install
+
+```bash
+sudo apt install snmp
+```
+
+## Cheat sheet
+
+| Goal | Command |
+|---|---|
+| System group (name, contact, location) | `snmpwalk -v2c -c public -On 172.30.0.20 1.3.6.1.2.1.1` |
+| One value | `snmpget -v2c -c public 172.30.0.20 1.3.6.1.2.1.1.5.0` |
+| Running process names | `snmpwalk -v2c -c public 172.30.0.20 1.3.6.1.2.1.25.4.2.1.2` |
+| Numeric OIDs | add `-On` |
+
+Useful OIDs: `1.3.6.1.2.1.1.1.0` (system description), `1.3.6.1.2.1.1.5.0` (name), `1.3.6.1.2.1.25.4.2.1.2` (running processes), `1.3.6.1.2.1.2.2.1.2` (interface names).
+
+On many distributions the MIB files are not installed, so output shows numeric OIDs, as in the lab. A wrong community string gives `Timeout: No Response`, because SNMP agents silently ignore requests they will not answer. SNMPv1 and v2c send the community string in clear text.

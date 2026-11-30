@@ -1,0 +1,60 @@
+---
+title: "Overview"
+chapterTitle: "3. Scanning and Enumeration"
+description: "Finding live hosts, open ports, and services, then extracting what each one reveals, and judging which findings matter."
+kind: overview
+sidebar:
+  order: 0
+---
+import ToolsUsed from '@components/ToolsUsed.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+Reconnaissance told you what an organization says about itself. **Scanning** asks its systems directly: which hosts are alive, which ports answer, and which software is behind them. **Enumeration** goes one step further and asks each service what it knows: shares, users, files, configuration. This is where you start touching the target, so every habit from the previous chapters (scope first, notes with sources, quiet before loud) applies with more force. Plan for roughly 14 to 18 hours including labs.
+
+## Learning objectives
+
+By the end of this chapter you will be able to:
+
+- Build a correct, scoped target list and discover live hosts with ARP, ICMP, and TCP probes, and explain why a host can hide from one method but not another.
+- Run and interpret TCP and UDP port scans, and explain the difference between a SYN scan and a connect scan from the packets they send.
+- Identify services and versions, recognise when a version guess is wrong, and understand what scripts are safe to run.
+- Enumerate HTTP content (including servers that return soft 404 pages), FTP, SMB, SNMP, and Redis, and say why each exposure matters.
+- Parse scan output with code, and compare two scans to detect change.
+- Triage a vulnerability report: remove false positives and duplicates, score findings with CVSS, and rank them using context.
+
+## Prerequisites
+
+- [Chapter 1: Foundations](/chapters/01-foundations/) (TCP, HTTP, scripting) and [Chapter 2: Recon and OSINT](/chapters/02-recon-osint/) (scope discipline, DNS).
+- Docker with Compose, and about 2 GB of free disk space for the lab images.
+- Everything here runs on a **private, internal Docker network** of fictional hosts. Never aim these tools at systems you do not own or have written authorization to test: port scans are logged, can trip alarms, and some scripts can crash services.
+
+## Concept to lab map
+
+| Concept (theory page) | Practise it in |
+|---|---|
+| [Host discovery and scan planning](/chapters/03-scanning-enumeration/theory-01-host-discovery/) | [Lab 1: Host discovery](/chapters/03-scanning-enumeration/lab-01-host-discovery/), [Lab 7: Parse and diff scans](/chapters/03-scanning-enumeration/lab-07-parse-and-diff-scans/) |
+| [Port scanning](/chapters/03-scanning-enumeration/theory-02-port-scanning/) | [Lab 2: Port scanning](/chapters/03-scanning-enumeration/lab-02-port-scanning/), Lab 7 |
+| [Service detection and NSE](/chapters/03-scanning-enumeration/theory-03-service-detection/) | [Lab 3: Service detection](/chapters/03-scanning-enumeration/lab-03-service-detection/) |
+| [Service enumeration](/chapters/03-scanning-enumeration/theory-04-service-enumeration/) | [Lab 4: HTTP content discovery](/chapters/03-scanning-enumeration/lab-04-http-content-discovery/), [Lab 5: FTP and SMB](/chapters/03-scanning-enumeration/lab-05-ftp-and-smb/), [Lab 6: SNMP and Redis](/chapters/03-scanning-enumeration/lab-06-snmp-and-redis/) |
+| [Vulnerability scanning and prioritization](/chapters/03-scanning-enumeration/theory-05-vulnerability-triage/) | [Lab 8: Vulnerability triage](/chapters/03-scanning-enumeration/lab-08-vulnerability-triage/) |
+
+## Tools used
+
+<ToolsUsed tools={[
+  { name: 'Nmap', slug: 'nmap', license: 'NPSL (not OSI-approved)' },
+  { name: 'Nmap command explainer', slug: 'nmap-explainer', license: 'MIT' },
+  { name: 'gobuster', slug: 'gobuster', license: 'Apache-2.0' },
+  { name: 'ffuf', slug: 'ffuf', license: 'MIT' },
+  { name: 'smbclient', slug: 'smbclient', license: 'GPL-3.0+' },
+  { name: 'snmpwalk and snmpget', slug: 'snmpwalk', license: 'BSD-style' },
+  { name: 'redis-cli', slug: 'redis-cli', license: 'BSD-3-Clause (Redis 7.0)' },
+  { name: 'CVSS 3.1 calculator', slug: 'cvss-calculator', license: 'MIT' },
+  { name: 'Scope checker', slug: 'scope-checker', license: 'MIT' },
+  { name: 'curl', slug: 'curl', license: 'curl license' },
+]} />
+
+## Lab environment
+
+One Docker Compose project in `labs/03-scanning/scan-lab/` builds a fictional network (`172.30.0.0/24`, internal, nothing published to your machine): your **attacker** workstation, three servers (**web**, **infra**, **files**), and a **ghost** host that ignores ping. See the folder's README for the commands. Lab files are in `labs/03-scanning/scan-lab/attacker/lab-NN/` and appear in `/lab` inside the attacker container. Follow [Lab setup](/start-here/lab-setup/).
+
+<CompleteButton label="Mark chapter complete" />

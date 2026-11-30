@@ -1,0 +1,32 @@
+---
+title: gobuster
+description: Fast content and DNS brute-forcing tool written in Go.
+kind: tool
+---
+
+| | |
+|---|---|
+| **License** | Apache-2.0 |
+| **Source** | [github.com/OJ/gobuster](https://github.com/OJ/gobuster) |
+| **Live demo** | None (installable tool) |
+| **Used in** | Chapter 3 lab 4 |
+
+## Install
+
+Download a release binary from the GitHub releases page, or `sudo apt install gobuster` on distributions that package it. The commands below were run with version 3.6.
+
+## Cheat sheet
+
+| Goal | Command |
+|---|---|
+| Directory and file discovery | `gobuster dir -u http://172.30.0.10 -w paths.txt` |
+| Quieter output | add `-q --no-progress` |
+| Handle a soft-404 server | add `--exclude-length 95` (the body length of the fake not-found page) |
+| Also try extensions | add `-x php,bak,txt` |
+| DNS subdomains | `gobuster dns -d example.test -w subdomains.txt` |
+
+## Soft 404s
+
+On a server that answers `200` for missing pages, gobuster stops with an error saying the server returns a status code that matches non-existing URLs. That is correct, and it is the same lesson as wildcard DNS in Chapter 2: measure what "not found" looks like first, then exclude it.
+
+Only run it against systems you are authorized to test, and keep the thread count and rate reasonable.
