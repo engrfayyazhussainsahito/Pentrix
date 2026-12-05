@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block body %}
+<h1>Search</h1>
+<form><input name="q" value="{{q}}"><button>Search</button></form>
+{% if error %}<p class="err">Database error: {{error}}</p>{% endif %}
+{% for p in products %}<div class="product">{{p.name}} - ${{"%.2f"|format(p.price_cents/100)}}</div>{% endfor %}
+{% endblock %}

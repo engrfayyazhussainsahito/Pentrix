@@ -1,0 +1,36 @@
+---
+title: Burp Suite
+description: The standard intercepting proxy and toolkit for web application testing.
+kind: tool
+---
+
+| | |
+|---|---|
+| **License** | Proprietary. The Community Edition is free to use but not open source; Professional and Enterprise are paid |
+| **Source** | [portswigger.net/burp](https://portswigger.net/burp) (closed source; not on GitHub) |
+| **Live demo** | None (installable, GUI tool) |
+| **Used in** | Chapter 4, and most later web-focused chapters |
+
+## What it does
+
+Burp Suite sits between your browser and the target as an **intercepting proxy**, so you can see, pause, and edit every request and response. Around that core it adds a Repeater (resend and tweak one request by hand), an Intruder (automate sending many variations of a request), a Scanner (Professional only), and a Decoder/Comparer for encoding and diffing data.
+
+## Install
+
+Download the Community (free) or Professional edition from [portswigger.net/burp](https://portswigger.net/burp/releases). It needs a Java runtime, which the installer typically bundles.
+
+## Basic workflow
+
+1. Start Burp and open its embedded Chromium browser, or configure your own browser to use `127.0.0.1:8080` as an HTTP(S) proxy and install Burp's CA certificate to intercept HTTPS.
+2. Browse the target normally. Every request appears in **Proxy > HTTP history**.
+3. Right-click an interesting request and **Send to Repeater** to replay and edit it freely, which is the fastest way to explore something like the Chapter 4 lab's `search` or `fetch-avatar` endpoints by hand.
+4. Use **Intruder** to automate variations, such as trying every word in a list in one parameter (Community Edition rate-limits Intruder; Professional does not).
+5. Use **Decoder** to encode, decode, and hash values without leaving the tool.
+
+## Community vs Professional
+
+The free Community Edition covers the proxy, Repeater, Intruder (throttled), Decoder, and Comparer, which is everything this course relies on. The automated Scanner and faster Intruder are Professional-only features.
+
+## Using it responsibly
+
+A configured proxy intercepts and can modify everything your browser sends, including to sites you did not intend to test. Point it only at your lab or authorized targets, and turn proxying off (or use a separate browser profile) for everyday browsing.

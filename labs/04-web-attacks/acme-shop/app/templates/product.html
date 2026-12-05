@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block body %}
+<h1>{{p.name}}</h1><p>{{p.description}}</p><p>${{"%.2f"|format(p.price_cents/100)}}</p>
+<h3>Comments</h3>
+{% for c in comments %}<p><strong>{{c.author}}:</strong> {{c.body|safe}}</p>{% endfor %}
+<form method="post" action="/product/{{p.id}}/comment">
+<input name="author" placeholder="name"><br><textarea name="body" placeholder="comment"></textarea><br>
+<button>Post comment</button></form>
+{% endblock %}

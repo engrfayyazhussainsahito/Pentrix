@@ -1,0 +1,46 @@
+---
+title: hashcat
+description: GPU-accelerated (and CPU-capable) password recovery tool.
+kind: tool
+---
+
+| | |
+|---|---|
+| **License** | MIT |
+| **Source** | [github.com/hashcat/hashcat](https://github.com/hashcat/hashcat) |
+| **Live demo** | None (installable tool); see the [Hash tool](/tools-hub/hash-tool/) to generate test hashes |
+| **Used in** | Chapter 4 lab 4, Chapter 8 (password attacks) |
+
+## What it does
+
+Cracks password hashes by trying candidates (from a wordlist, rules, masks, or brute force) and comparing their hash to the target. It is normally GPU-accelerated, but runs on the CPU too, which is how it was verified for this chapter.
+
+## Install
+
+```bash
+sudo apt install hashcat
+brew install hashcat
+```
+
+## Cheat sheet
+
+Commands were run with version 6.2.6 against the Chapter 4 lab's hashes.
+
+| Goal | Command |
+|---|---|
+| Dictionary attack (mode 0 = raw MD5) | `hashcat -m 0 -a 0 hashes.txt wordlist.txt` |
+| Show cracked results later | `hashcat -m 0 hashes.txt --show` |
+| Common modes | `0` raw MD5, `100` raw SHA1, `1400` raw SHA256, `1800` sha512crypt, `3200` bcrypt, `1000` NTLM, `16500` JWT |
+| Attack mode | `-a 0` dictionary, `-a 3` brute force (mask), `-a 0 -r rule.rule` dictionary plus rules |
+| A mask attack (a known prefix plus 4 digits) | `hashcat -m 16500 -a 3 jwt.txt "acme?d?d?d?d"` |
+| Force CPU-only | add `--force` on a machine with no supported GPU |
+
+## What this verified
+
+Against the lab's three unsalted MD5 hashes and a 15-word list, `hashcat -m 0 -a 0` recovered all three passwords in well under a minute on CPU alone, including the admin account's `correct-horse-battery-staple`, because the password itself (not the hash) was in the wordlist. A longer, unguessable password would not fall to a dictionary attack this way, which is exactly the lesson Chapter 4's cryptographic-failures lab draws out.
+
+Separately, mode `16500` cracked the **signing secret** of a real JWT issued by the lab app: a targeted mask (`acme` followed by four digits, built from a recon-informed guess about the naming pattern) recovered the 8-character secret in a few seconds, which is then enough to forge a token for any user or role.
+
+## Using it responsibly
+
+Only crack hashes you are authorized to test, whether captured during an engagement or your own. Cracked passwords and signing secrets are themselves sensitive; handle and delete them according to your engagement's data-handling rules.

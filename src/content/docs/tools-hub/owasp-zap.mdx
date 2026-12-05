@@ -1,0 +1,41 @@
+---
+title: OWASP ZAP
+description: Free and open-source intercepting proxy and web application scanner.
+kind: tool
+---
+
+| | |
+|---|---|
+| **License** | Apache-2.0 |
+| **Source** | [github.com/zaproxy/zaproxy](https://github.com/zaproxy/zaproxy) |
+| **Live demo** | None (installable, GUI and CLI tool) |
+| **Used in** | Chapter 4, as a free alternative to Burp Suite |
+
+## What it does
+
+ZAP (Zed Attack Proxy) is a fully open-source counterpart to Burp Suite: an intercepting proxy, a manual request editor, an automated spider and active scanner, and a fuzzer, all free. It is an OWASP flagship project.
+
+## Install
+
+```bash
+sudo apt install zaproxy
+# or download from https://www.zaproxy.org/download/
+```
+
+A Docker image is also published (`ghcr.io/zaproxy/zaproxy`) for scripted or headless use.
+
+## Basic workflow
+
+1. Start ZAP and set your browser to proxy through `127.0.0.1:8080` (or use ZAP's own browser launch button), installing its CA certificate for HTTPS.
+2. Browse the target. Requests populate the **Sites** tree and **History** tab.
+3. Right-click a request and choose **Open/Resend with Request Editor** to replay and modify it, similar to Burp's Repeater.
+4. Run the **Spider** to crawl the site automatically, then the **Active Scan** to have ZAP try common attack payloads against discovered parameters.
+5. For automation, the command line (`zap-cli`, or the packaged `zap-baseline.py` / `zap-full-scan.py` scripts) can run a scan against a target and exit with a status code, which fits into a CI pipeline.
+
+## ZAP versus Burp
+
+Functionally similar for manual testing. ZAP's active scanner is free where Burp's is Professional-only, which makes ZAP attractive for learning and for budget-constrained engagements; Burp's ecosystem of extensions and its Repeater and Intruder workflow are more established in professional use. Many testers use both.
+
+## Using it responsibly
+
+The active scanner sends real attack payloads and can trigger account lockouts, fill logs with noise, or in rare cases affect a fragile application. Run it only against systems you are authorized to test, and agree on active scanning specifically if it is not obviously covered by your scope.

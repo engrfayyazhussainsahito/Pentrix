@@ -1,0 +1,59 @@
+---
+title: "Overview"
+chapterTitle: "4. Web Attacks I: The OWASP Top 10"
+description: "The OWASP Top 10:2025 web application risk categories, with a hands-on lab for each one against a real, intentionally vulnerable app."
+kind: overview
+sidebar:
+  order: 0
+---
+import ToolsUsed from '@components/ToolsUsed.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+Web applications are where most organizations expose the most code to the most strangers, which is why they are the most common entry point in real engagements. This chapter works through the **OWASP Top 10:2025**, the community-maintained list of the most significant web application security risks, one category at a time, against a small fictional shop you can run yourself. Plan for roughly 16 to 20 hours including labs.
+
+## Learning objectives
+
+By the end of this chapter you will be able to:
+
+- Name and explain all ten OWASP Top 10:2025 categories, including what changed from the 2021 edition.
+- Find and exploit an insecure direct object reference and a server-side request forgery, and explain why access control must be checked on the server, every time.
+- Identify security misconfigurations (debug mode, leftover files, reachable internal endpoints) and explain their cumulative risk.
+- Explain why fast, unsalted hashes and hardcoded secrets are cryptographic failures, and crack both by hand and with standard tools.
+- Exploit a SQL injection manually and with an automated tool, and exploit a stored cross-site scripting flaw.
+- Exploit weak authentication (unlimited login attempts, a forged authentication token) and distinguish a logging gap from a code-level design flaw.
+- Read a stack trace and a raw database error as a tester, and explain what each discloses.
+
+## Prerequisites
+
+- [Chapter 1: Foundations](/chapters/01-foundations/) (HTTP, hashing), [Chapter 2: Recon and OSINT](/chapters/02-recon-osint/) (header analysis), and [Chapter 3: Scanning and Enumeration](/chapters/03-scanning-enumeration/) (content discovery, CVSS).
+- Docker with Compose, and a web browser with developer tools.
+- This chapter's target, **Acme Lab Shop**, is a small Flask application built specifically for this course, with every vulnerability intentional and documented in `app.py`. It is fictional, holds no real data, and must never be deployed anywhere reachable by anyone else.
+
+## Concept to lab map
+
+| Concept (theory page) | Practise it in |
+|---|---|
+| [Broken access control (A01:2025)](/chapters/04-web-attacks-i/theory-01-broken-access-control/) | [Lab 1: IDOR](/chapters/04-web-attacks-i/lab-01-idor/), [Lab 2: SSRF](/chapters/04-web-attacks-i/lab-02-ssrf/) |
+| [Security misconfiguration (A02:2025)](/chapters/04-web-attacks-i/theory-02-security-misconfiguration/) | [Lab 3: Security misconfiguration](/chapters/04-web-attacks-i/lab-03-security-misconfiguration/) |
+| [Cryptographic failures (A04:2025)](/chapters/04-web-attacks-i/theory-03-cryptographic-failures/) | [Lab 4: Cryptographic failures](/chapters/04-web-attacks-i/lab-04-cryptographic-failures/) |
+| [Injection (A05:2025)](/chapters/04-web-attacks-i/theory-04-injection/) | [Lab 5: SQL injection](/chapters/04-web-attacks-i/lab-05-sql-injection/), [Lab 6: Cross-site scripting](/chapters/04-web-attacks-i/lab-06-cross-site-scripting/) |
+| [Authentication, design, and logging (A06, A07, A09, A10:2025)](/chapters/04-web-attacks-i/theory-05-auth-design-logging/) | [Lab 7: Authentication failures](/chapters/04-web-attacks-i/lab-07-authentication-failures/), [Lab 8: Logging and error handling](/chapters/04-web-attacks-i/lab-08-logging-and-error-handling/) |
+
+## Tools used
+
+<ToolsUsed tools={[
+  { name: 'Burp Suite', slug: 'burp-suite', license: 'Proprietary (free Community edition)' },
+  { name: 'OWASP ZAP', slug: 'owasp-zap', license: 'Apache-2.0' },
+  { name: 'sqlmap', slug: 'sqlmap', license: 'GPL-2.0+' },
+  { name: 'hashcat', slug: 'hashcat', license: 'MIT' },
+  { name: 'Password strength checker', slug: 'password-strength', license: 'MIT' },
+  { name: 'Hash generator and identifier', slug: 'hash-tool', license: 'MIT' },
+  { name: 'HTTP header analyzer', slug: 'header-analyzer', license: 'MIT' },
+  { name: 'curl', slug: 'curl', license: 'curl license' },
+]} />
+
+## Lab environment
+
+One Docker Compose project in `labs/04-web-attacks/acme-shop/` builds **Acme Lab Shop**, bound to `127.0.0.1:5001`. It seeds a tiny SQLite database with three fictional accounts (`alice`, `bob`, `admin`) and a handful of products. See the folder's README for commands, and `app.py` for a comment next to every intentional vulnerability. For broader, general-purpose practice outside this course, try [OWASP Juice Shop](https://owasp.org/www-project-juice-shop/), [DVWA](https://github.com/digininja/DVWA), [WebGoat](https://owasp.org/www-project-webgoat/), and the [PortSwigger Web Security Academy](https://portswigger.net/web-security). Follow [Lab setup](/start-here/lab-setup/).
+
+<CompleteButton label="Mark chapter complete" />

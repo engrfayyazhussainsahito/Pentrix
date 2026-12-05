@@ -1,0 +1,50 @@
+---
+title: "Theory 3: Cryptographic failures (A04:2025)"
+description: "Weak password storage, hardcoded secrets, and cleartext sensitive data, built on Chapter 1's crypto basics."
+kind: theory
+minutes: 35
+labs:
+  - lab-04-cryptographic-failures
+sidebar:
+  order: 13
+---
+import Diagram from '@components/Diagram.astro';
+
+Chapter 1 drew the line between encoding, hashing, and encryption, and showed that a fast, unsalted hash is a poor way to store a password. **Cryptographic Failures** is where that lesson shows up as a named, high-severity category in real applications: anywhere sensitive data is protected badly, or not at all.
+
+## What counts as sensitive data
+
+Passwords, session tokens, API keys, personal and financial information, and health data. The first question for any of it is whether it needs to exist at all. Data that is never collected can never leak.
+
+## Common failures
+
+- **Fast, unsalted password hashes.** MD5 or SHA-256 with no salt lets an attacker precompute a table once and crack every user at once, as Chapter 1 showed. The fix is a slow, memory-hard function such as Argon2id or bcrypt.
+- **Hardcoded secrets.** A signing key, API key, or encryption key written directly into source code ends up in every copy of the repository, every build artifact, and often every developer's laptop. Rotating it means finding every place it was ever copied to.
+- **Weak or guessable secrets.** A short, human-chosen string used as a cryptographic key (rather than a long, randomly generated one) can be brute-forced, which matters enormously for anything that signs tokens.
+- **Cleartext transmission or storage** of anything sensitive: no TLS, or a database column that is not encrypted when it should be.
+- **Broken or outdated algorithms**: MD5 and SHA-1 for integrity or signatures (both have practical collision attacks), old TLS versions, and homemade "encryption" such as XOR or a disguised encoding.
+
+<Diagram caption="A short, hardcoded JWT secret is a key an attacker can simply guess." code={`flowchart LR
+  A[JWT signed with secret 'acme2024'] --> B[Attacker tries common/short secrets offline]
+  B --> C{Signature matches?}
+  C -- yes --> D[Attacker can forge any token]
+  C -- no --> B`} />
+
+## Tokens are only as strong as their secret
+
+A signed token (a JWT, for example) proves the issuer's identity only if the signing key is both secret and hard to guess. A short, memorable, or checked-into-source secret can be found by brute force exactly like a weak password, and once an attacker has it, they can mint a token claiming to be anyone, with any role. Lab 4 cracks exactly this kind of secret, and Lab 7 goes one step further and shows that a library which accepts the token's own claim about its signing algorithm can be tricked into skipping verification altogether.
+
+## Verify, don't assume
+
+A system is only as strong as its weakest real test. "We use bcrypt" is a claim; dumping the password column and confirming the hash format matches is verification. The same goes for a "random" key: if it is short enough or patterned enough to try exhaustively, it is not functioning as a secret.
+
+## Defender's view
+
+- Hash passwords with Argon2id or bcrypt, salted automatically by the library, never with a general-purpose fast hash.
+- Generate secrets with a cryptographically secure random generator, make them long, and keep them out of source control (use a secrets manager or environment-specific configuration, deployed securely).
+- Rotate any secret that may have been exposed, and treat "it's probably fine" as a reason to check, not a reason to skip checking.
+- Encrypt sensitive data at rest and always in transit, and minimise what you collect and retain in the first place.
+
+## Practice this
+
+- [Lab 4: Cryptographic failures](/chapters/04-web-attacks-i/lab-04-cryptographic-failures/) cracks the shop's stored password hashes and its JWT signing secret.

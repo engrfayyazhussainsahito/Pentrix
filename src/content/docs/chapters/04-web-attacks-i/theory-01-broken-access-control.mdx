@@ -1,0 +1,71 @@
+---
+title: "Theory 1: Broken access control (A01:2025)"
+description: "The top risk in the OWASP Top 10:2025: IDOR, missing server-side checks, and SSRF."
+kind: theory
+minutes: 40
+labs:
+  - lab-01-idor
+  - lab-02-ssrf
+sidebar:
+  order: 11
+---
+import Diagram from '@components/Diagram.astro';
+
+**Broken Access Control** is the top category in the OWASP Top 10:2025, as it was in 2021. It covers every case where a user can do something, or see something, that the application should have stopped. In the 2025 edition, **Server-Side Request Forgery (SSRF)** was folded into this category, because it is really an access-control failure too: the server is tricked into making a request on the attacker's behalf, reaching places the attacker could not reach directly.
+
+## Authentication versus authorization
+
+**Authentication** answers "who are you?" **Authorization** answers "what are you allowed to do?" A broken-access-control bug almost always means authentication succeeded (you really are logged in as Alice) but authorization failed (Alice can still see Bob's data). The two must never be confused: a valid login proves identity, not permission.
+
+## Insecure Direct Object References (IDOR)
+
+An IDOR happens when an application uses a value the user controls, such as a numeric ID in a URL, to look up a record, without checking that the record belongs to the requester.
+
+<Diagram caption="The same request pattern, with and without an ownership check." code={`sequenceDiagram
+  participant A as Alice (logged in)
+  participant S as Server
+  A->>S: GET /order/103
+  alt no ownership check
+    S->>A: Order 103 (belongs to someone else)
+  else ownership check present
+    S->>A: 403 Forbidden
+  end`} />
+
+IDORs are everywhere because sequential, guessable IDs are the easiest thing to build and the easiest thing to abuse. The fix is always the same: **the server must check that the authenticated user is allowed to access the specific record requested**, every time, not just that a valid session exists.
+
+## Checking roles on the wrong side
+
+A related mistake is trusting a claim about the user's role that the **client** can see or control, instead of re-checking it against the database on the server for every sensitive action. If "am I an admin?" is answered only by reading a field out of a cookie or a token the client already holds, and nothing on the server double-checks it against a trustworthy source, then forging or editing that field is enough to become an admin. Lab 1 and Lab 7 both exploit this idea from different angles.
+
+## Server-Side Request Forgery (SSRF)
+
+SSRF happens when an application takes a URL (or hostname, or address) from the user and fetches it **on the server's behalf**. If nothing restricts which URLs are allowed, an attacker can direct the server to reach:
+
+- **Internal services** that are not reachable from the internet, using the server as a proxy into the private network.
+- **Cloud metadata endpoints** (a well-known internal address many cloud providers expose to instances, which can hand back credentials).
+- **Other local ports** on the server itself, such as an admin interface that was only ever meant to be reached from `localhost`.
+
+<Diagram caption="SSRF: the attacker never touches the internal service directly." code={`flowchart LR
+  Attacker -->|"url=http://127.0.0.1/internal/ping"| Server
+  Server -->|fetches on the attacker's behalf| InternalService[Internal-only service]
+  InternalService --> Server
+  Server -->|returns the response| Attacker`} />
+
+The fix is an **allowlist** of permitted destinations (ideally by exact host, not just a pattern), never a blocklist, because blocklists miss encodings, redirects, and alternate representations of the same forbidden address.
+
+## Other access-control patterns worth knowing
+
+- **Forced browsing**: guessing or finding a URL for a page that was never linked, but was never actually protected either (related to the content discovery in Chapter 3).
+- **Privilege escalation**: a normal user reaching admin-only functionality, whether vertically (a higher role) or horizontally (another user's data, which is what IDOR usually is).
+- **CORS misconfiguration**: a server that reflects any origin in `Access-Control-Allow-Origin` alongside `Access-Control-Allow-Credentials: true` lets any website read responses made with the victim's cookies.
+
+## Defender's view
+
+- Centralise authorization logic (a single function or middleware every sensitive route calls) instead of repeating ad hoc checks, which get missed.
+- Default to **deny**, and require an explicit, re-checked grant for each record and action.
+- For SSRF, validate against an allowlist of destinations after resolving DNS and redirects, not just the string the user typed.
+
+## Practice this
+
+- [Lab 1: IDOR](/chapters/04-web-attacks-i/lab-01-idor/) reads another customer's order by changing one number in a URL.
+- [Lab 2: SSRF](/chapters/04-web-attacks-i/lab-02-ssrf/) uses an "avatar fetch" feature to reach an internal-only endpoint.

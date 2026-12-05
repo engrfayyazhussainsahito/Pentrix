@@ -1,0 +1,48 @@
+---
+title: sqlmap
+description: Automated SQL injection detection and exploitation tool.
+kind: tool
+---
+
+| | |
+|---|---|
+| **License** | GPL-2.0-or-later |
+| **Source** | [github.com/sqlmapproject/sqlmap](https://github.com/sqlmapproject/sqlmap) |
+| **Live demo** | None (installable tool) |
+| **Used in** | Chapter 4 lab 5 |
+
+## What it does
+
+Given a URL (or a request file, headers, and cookies), sqlmap tests parameters for SQL injection, identifies the database engine, and can enumerate databases, tables, and data, or read and write files where the database user has the privileges for it.
+
+## Install
+
+```bash
+pip install sqlmap
+# or: git clone https://github.com/sqlmapproject/sqlmap.git
+```
+
+## Cheat sheet
+
+Commands were run against the Chapter 4 lab's search page (version 1.8.4).
+
+| Goal | Command |
+|---|---|
+| Test one parameter | `sqlmap -u "http://127.0.0.1:5001/search?q=mug" --batch` |
+| Skip interactive prompts | add `--batch` (accepts sqlmap's own defaults) |
+| Limit test intensity | `--level=1 --risk=1` (the defaults; raise only with authorization, as higher levels try more and riskier payloads) |
+| List databases | add `--dbs` |
+| List tables in a database | add `-D dbname --tables` |
+| Dump a table | add `-D dbname -T users --dump` |
+| Use a saved request (from Burp) | `sqlmap -r request.txt --batch` |
+| Specify the parameter explicitly | add `-p q` |
+
+## What `--batch` found in the lab
+
+Against `search?q=mug`, sqlmap confirmed a **UNION query** injection (4 columns), fingerprinted the backend as **SQLite**, and with `--dump` on the `users` table it automatically recognised the `password_md5` column as password hashes and offered to crack them with a wordlist.
+
+## Using it responsibly
+
+- `--level` and `--risk` above the defaults send more requests and some that can modify data (for example time-based or stacked queries). Agree on this with the client first.
+- Dumping real customer data is active exploitation. Confirm your rules of engagement cover it before you run `--dump` outside a lab.
+- sqlmap is a detection and exploitation tool, not a replacement for understanding the underlying flaw. Read the request it builds.

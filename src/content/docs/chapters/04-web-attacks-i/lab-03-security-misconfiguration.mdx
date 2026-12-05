@@ -1,0 +1,102 @@
+---
+title: "Lab 3: Security misconfiguration"
+kind: lab
+difficulty: intermediate
+minutes: 40
+sidebar:
+  order: 103
+---
+import LabMeta from '@components/LabMeta.astro';
+import LabScope from '@components/LabScope.astro';
+import Hint from '@components/Hint.astro';
+import Solution from '@components/Solution.astro';
+import Defensive from '@components/Defensive.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+<LabMeta env="docker" compose="labs/04-web-attacks/acme-shop/docker-compose.yml" />
+<LabScope />
+
+## Setup
+
+Reuse the Acme Lab Shop container from Lab 1. This lab chains together several small misconfigurations rather than one big bug, which is exactly how this category tends to show up in practice.
+
+## Objective
+
+Find a leftover configuration file, prove the application runs in debug mode by triggering a real stack trace, and use a reachable internal endpoint to run a command on the server.
+
+## Walkthrough
+
+1. Check `robots.txt`. What does it ask crawlers to avoid, and why might that be a clue rather than a protection?
+2. Request `/.env` directly. What is in it?
+3. Cause the application to throw an unhandled exception. One way: send a request to `/search` with a value that breaks the SQL query enough to break the *template* that renders the result, not just the database query. (Lab 5 explores SQL injection itself in depth; here the goal is simply to make something crash.)
+4. Read the resulting page carefully. What does it reveal about the server's file layout and the request that caused it?
+5. Revisit `/internal/ping?host=127.0.0.1` from Lab 2. Now try appending a second command after the host value, separated by a semicolon.
+6. Put the three findings together: what does an attacker gain by having all three at once, that they would not gain from any single one alone?
+
+## Hints
+
+<Hint n={1}>A `UNION SELECT` that returns a non-numeric value into a column the template expects to format as currency will break *after* the database query succeeds.</Hint>
+<Hint n={2}>The debug page is interactive in a real browser. From the command line, look for the string `Traceback` or `Werkzeug Debugger`.</Hint>
+<Hint n={3}>A semicolon ends one shell command and starts another, if the value is ever handed to a shell.</Hint>
+
+## Solution
+
+<Solution>
+
+**The leftover file:**
+
+```bash
+curl -s http://127.0.0.1:5001/.env
+```
+
+```text
+# FICTIONAL training data, not a real credential
+DATABASE_URL=sqlite:///shop.db
+JWT_SECRET=acme2024
+ADMIN_RESET_TOKEN=reset-me-2024
+```
+
+An environment file that should never leave the server is sitting in the web root, readable by anyone.
+
+**The debug-mode crash:**
+
+```bash
+curl -s -G "http://127.0.0.1:5001/search" --data-urlencode "q=nomatch' UNION SELECT id,username,password_md5,role FROM users-- -"
+```
+
+This returns a full interactive **Werkzeug Debugger** page (status `500`), containing a complete Python traceback, the exact line in `app.py` that failed, and (in a real browser) the ability to inspect live variables at every frame. The crash itself happens one layer past the injection: the UNION succeeds and returns rows, but one of the columns the template expects to format with `"%.2f"|format(...)` turns out to hold a username string instead of a number, so Jinja's own formatting throws the exception that debug mode then displays in full. Debug mode is not a safety feature here: it is itself the vulnerability, turning what would otherwise be a generic `500 Internal Server Error` into a complete map of the application's internals.
+
+**The reachable internal endpoint:**
+
+```bash
+curl -s "http://127.0.0.1:5001/internal/ping?host=127.0.0.1;id"
+```
+
+```text
+PING 127.0.0.1 (127.0.0.1) 56(84) bytes of data.
+64 bytes from 127.0.0.1: icmp_seq=1 ttl=64 time=0.056 ms
+
+--- 127.0.0.1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.056/0.056/0.056/0.000 ms
+uid=0(root) gid=0(root) groups=0(root)
+```
+
+The `id` command ran, and the application (inside its container) is running as `root`. `robots.txt` explicitly disallowed `/internal/`, which is not protection, it is a map: it told you exactly where to look.
+
+**Putting it together:** none of these three alone hands over the application. The `.env` file gives a secret (used again in Lab 4). The debug trace confirms the exact source layout and framework internals, making further exploitation far more precise. The internal endpoint, reachable because nothing ever restricted it to actually-internal callers, turns out to also be exploitable (A05:2025 command injection) and runs as the most powerful account on the box. Each weakness made the next one easier to find or worse to have.
+
+</Solution>
+
+## Defensive takeaways
+
+<Defensive>
+
+- Never ship `DEBUG = True` (or the equivalent in any framework) to anything the public can reach. Use a generic error page in production and log the details server-side instead.
+- Keep `.env` files, backups, and any configuration outside the web root entirely, not merely unlinked from the site.
+- An endpoint being undocumented or unlinked is not the same as it being inaccessible. If it must exist, put it behind authentication and a real network boundary, not just obscurity.
+- Run application containers and processes with the least privilege they need. This one never needed to run as root.
+
+</Defensive>
+
+<CompleteButton label="Mark lab complete" />

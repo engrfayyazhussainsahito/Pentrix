@@ -1,0 +1,71 @@
+---
+title: "Theory 4: Injection (A05:2025)"
+description: "SQL injection, cross-site scripting, and command injection: untrusted data interpreted as code."
+kind: theory
+minutes: 50
+labs:
+  - lab-05-sql-injection
+  - lab-06-cross-site-scripting
+sidebar:
+  order: 14
+---
+import Diagram from '@components/Diagram.astro';
+
+**Injection** covers every case where untrusted input is interpreted as **code or commands** instead of **plain data**, because the application built a command by gluing text together rather than keeping the two separate. SQL injection and cross-site scripting are the best-known members of this category, and the same root cause shows up again in command injection, LDAP injection, and others.
+
+## SQL injection
+
+A SQL injection happens when user input is concatenated directly into a query string, so a value like `' OR '1'='1` changes the query's logic instead of just supplying data.
+
+```python
+# Vulnerable: the value is part of the SQL text itself
+sql = f"SELECT * FROM products WHERE name LIKE '%{q}%'"
+
+# Safe: the value is a parameter, never parsed as SQL
+cur.execute("SELECT * FROM products WHERE name LIKE ?", (f"%{q}%",))
+```
+
+<Diagram caption="Why a parameterised query can't be reinterpreted as different SQL." code={`flowchart LR
+  A["User input: ' OR '1'='1"] --> B{How is it used?}
+  B -- "string concatenation" --> C[Parsed as part of the SQL grammar: logic changes]
+  B -- "bound parameter" --> D[Always treated as one literal value: logic is unchanged]`} />
+
+**Types of SQL injection:**
+
+- **UNION-based**: append a `UNION SELECT` to pull data from other tables into the normal output, which is only possible once you know (or guess) the number and rough types of the original columns.
+- **Boolean-based blind**: no data comes back directly, but a `TRUE` condition and a `FALSE` condition produce visibly different responses, which is enough to extract data one bit of information at a time.
+- **Time-based blind**: inject a conditional delay (such as SQL's `SLEEP`) and measure response time instead of content, useful when there is no visible difference at all.
+- **Error-based**: a deliberately malformed query causes the database to include part of its own query or data inside an error message, which is itself an A10:2025 mishandling issue compounding the injection.
+
+The only durable fix is **parameterised queries** (prepared statements) everywhere user input reaches SQL. String-sanitisation and blocklists are a losing game, because there are too many ways to encode the same dangerous character.
+
+## Cross-site scripting (XSS)
+
+XSS happens when user-supplied content is rendered back into a page as **HTML or JavaScript** instead of as plain text, so a script an attacker supplied runs in another visitor's browser, with that visitor's session.
+
+| Type | Where the payload lives | Who it hits |
+|---|---|---|
+| **Stored** | Saved in the database (a comment, a profile field) | Every visitor who later views that content |
+| **Reflected** | Bounced back immediately from a request (a search box, an error message) | Whoever clicks a crafted link |
+| **DOM-based** | Never touches the server; client-side JavaScript inserts data unsafely into the page | Whoever's browser runs the vulnerable script |
+
+Stored XSS is usually the most serious, because the attacker does not need to trick anyone into clicking a special link: the payload is simply there the next time someone looks at the page. The fix is **output encoding**: HTML-escape any value before it is placed into HTML, so `<script>` becomes the harmless text `&lt;script&gt;` rather than a tag the browser executes. Template engines escape by default; Lab 6 shows what happens when that default is deliberately turned off.
+
+## Command injection
+
+The same idea applies when user input reaches an operating-system shell. If a hostname or filename is concatenated into a shell command, characters such as `;`, `|`, or `` ` `` let an attacker append their own command, which then runs with the privileges of the server process. The fix is to avoid the shell entirely (call the underlying program directly, passing arguments as a list, never as one interpolated string) and to validate input strictly against what is actually expected, such as a valid IP address format.
+
+## Defense in depth
+
+Real applications layer several defenses: parameterised queries and output encoding at the code level, a Content-Security-Policy header to limit what injected script could do even if it runs, and a web application firewall as a safety net, never as the only control.
+
+## Defender's view
+
+- Treat every value that crosses a trust boundary (user input, a third-party API response, a file upload) as untrusted until it is validated or safely encoded for its destination.
+- Use parameterised queries and an auto-escaping template engine by default, and know exactly which APIs in your stack turn that escaping off (`|safe`, `dangerouslySetInnerHTML`, and similar).
+- Never build a shell command from untrusted input. Call programs directly with an argument list instead.
+
+## Practice this
+
+- [Lab 5: SQL injection](/chapters/04-web-attacks-i/lab-05-sql-injection/) exploits boolean-based and UNION-based injection by hand, then automates it with sqlmap.
+- [Lab 6: Cross-site scripting](/chapters/04-web-attacks-i/lab-06-cross-site-scripting/) plants a stored XSS payload through a product comment.

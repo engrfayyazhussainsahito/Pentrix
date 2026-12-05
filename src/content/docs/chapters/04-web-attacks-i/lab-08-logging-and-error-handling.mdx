@@ -1,0 +1,99 @@
+---
+title: "Lab 8: Logging and error handling"
+kind: lab
+difficulty: beginner
+minutes: 30
+sidebar:
+  order: 108
+---
+import LabMeta from '@components/LabMeta.astro';
+import LabScope from '@components/LabScope.astro';
+import Hint from '@components/Hint.astro';
+import Solution from '@components/Solution.astro';
+import Defensive from '@components/Defensive.astro';
+import CompleteButton from '@components/CompleteButton.astro';
+
+<LabMeta env="docker" compose="labs/04-web-attacks/acme-shop/docker-compose.yml" />
+<LabScope />
+
+## Setup
+
+Reuse the Acme Lab Shop container, ideally right after working through Lab 7's Part A, so there is something worth looking at. This lab is less about running an exploit and more about reading what the application does, and does not, do when something goes wrong or when it is attacked.
+
+## Objective
+
+Find where failed logins are recorded, confirm that nothing is ever done with that record, and connect two earlier labs' raw-error disclosures back to the specific OWASP category that names them.
+
+## Walkthrough
+
+1. Repeat Lab 7's ten-failed-logins loop against the `admin` account if you have not already done so in this session.
+2. Using a forged admin token (from Lab 4 or Lab 7), open `/admin` and look at the "Recent failed logins" section.
+3. Read `FAILED_LOGINS` and the `/login` route in `app.py`. What exactly gets recorded for each failure?
+4. Ask: who would ever see this list, and under what circumstances? Is there anything in the application that would notice, on its own, if the failure count suddenly spiked?
+5. Revisit the raw SQL error from a plain syntax mistake, without any UNION this time: search for just a single quote, `'`, and look at what comes back.
+6. For both the logging gap and the raw error, name the OWASP Top 10:2025 category each one belongs to, and explain why they are two different categories even though both showed up through the same small application.
+
+## Hints
+
+<Hint n={1}>The failed-login list lives only in the server's memory (a plain Python list), visible only through the admin page itself.</Hint>
+<Hint n={2}>"Is it logged?" and "does anyone find out?" are two different questions. Answering yes to the first and no to the second is still a failure.</Hint>
+<Hint n={3}>A syntax error is not an injection by itself. What matters here is what the *error handling* chooses to show the visitor.</Hint>
+
+## Solution
+
+<Solution>
+
+**The failed-login record:**
+
+```bash
+curl -s -b "token=<forged admin token>" http://127.0.0.1:5001/admin
+```
+
+```text
+Recent failed logins (10)
+admin from 172.18.0.1
+admin from 172.18.0.1
+... (10 lines)
+```
+
+Ten attempts, from Lab 7, each recorded with a username and source address. That is real evidence of an attack in progress, or at least a very confused legitimate user, sitting in the application the whole time.
+
+```python
+FAILED_LOGINS.append({"username": u, "time": time.time(), "ip": request.remote_addr})
+```
+
+**What is missing:** nothing reads this list except a human who happens to open `/admin` and scroll to the bottom. There is no threshold, no alert, no notification to anyone, and the list lives only in memory, so it disappears entirely the moment the process restarts. Ten failures in a few seconds against one account is exactly the kind of pattern a real monitoring system should flag automatically; here, it would only ever be noticed by accident.
+
+**The raw error:**
+
+```bash
+curl -s -G http://127.0.0.1:5001/search --data-urlencode "q='"
+```
+
+```text
+Database error: near "'%'": syntax error
+```
+
+A single stray quote, with no attack intent required at all, is enough to make the application show a raw SQLite error message directly to the visitor. It confirms the backend is SQLite, reveals a fragment of the actual query shape (`'%...%'`), and is itself one of the very first signals a real attacker would use to confirm an injection point exists, well before building anything like Lab 5's UNION payload.
+
+**Two different categories, same small app:**
+
+- The **failed-login gap** is **A09:2025 Security Logging & Alerting Failures**. Something *is* logged, so this is specifically the "logged but nobody is told" half of that category, not the "nothing is logged at all" half.
+- The **raw error message** is **A10:2025 Mishandling of Exceptional Conditions**. The application encountered an unexpected condition (a malformed query) and, instead of failing safely with a generic message, disclosed internal detail directly to the person who caused it.
+
+They are easy to conflate, since both showed up as "the app tells you too much," but one is about what happens to data that *was* collected, and the other is about what happens at the exact moment something goes wrong.
+
+</Solution>
+
+## Defensive takeaways
+
+<Defensive>
+
+- Send security-relevant events (failed logins, permission denials, unusual input) to a system that can alert on patterns, not just a list that sits unread.
+- Define thresholds in advance: "N failed logins for one account in M minutes" is a concrete, testable alert condition, not a vague aspiration.
+- Return generic error messages to users for anything unexpected, and log the full detail server-side where only your own team can see it.
+- Test your logging and alerting the same way you would test a feature: deliberately trigger the condition and confirm someone, or something, actually gets notified.
+
+</Defensive>
+
+<CompleteButton label="Mark lab complete" />

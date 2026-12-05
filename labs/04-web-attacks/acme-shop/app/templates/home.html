@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block body %}
+<h1>Acme Lab Shop</h1><p>Fictional products for a fictional company.</p>
+{% for p in products %}<div class="product"><a href="/product/{{p.id}}">{{p.name}}</a> - ${{"%.2f"|format(p.price_cents/100)}}</div>{% endfor %}
+{% endblock %}

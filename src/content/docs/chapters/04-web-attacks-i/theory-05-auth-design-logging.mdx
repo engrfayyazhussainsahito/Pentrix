@@ -1,0 +1,65 @@
+---
+title: "Theory 5: Authentication, design, and logging failures (A06, A07, A09, A10:2025)"
+description: "Insecure design, authentication failures, logging and alerting gaps, and mishandled exceptional conditions."
+kind: theory
+minutes: 45
+labs:
+  - lab-07-authentication-failures
+  - lab-08-logging-and-error-handling
+sidebar:
+  order: 15
+---
+import Diagram from '@components/Diagram.astro';
+
+The last four categories of the OWASP Top 10:2025 are less about a single line of vulnerable code and more about decisions made (or never made) during design, and what happens when something goes wrong at runtime.
+
+## Insecure Design (A06:2025)
+
+OWASP is deliberate about separating **insecure design** from **insecure implementation**. A perfectly implemented, bug-free password-reset feature can still be insecurely *designed* if, for example, it emails a reset link to whichever address the requester types in, rather than the address on file. No amount of careful coding fixes a flawed design; the only fix is to design it differently, using threat modeling and secure design patterns from the start. This category is not something you exploit with a single payload: it is something you notice by asking "what was this feature supposed to prevent, and does its design actually prevent it?"
+
+## Authentication Failures (A07:2025)
+
+Renamed from "Identification and Authentication Failures" in the 2021 list, this category covers weaknesses in proving who someone is and keeping that proof safe:
+
+- **No protection against credential guessing**: unlimited login attempts with no rate limiting, account lockout, or CAPTCHA, which makes both targeted guessing and large-scale "credential stuffing" (trying passwords leaked from other breaches) cheap.
+- **Weak or missing multi-factor authentication** for sensitive accounts.
+- **Session tokens that are predictable, never expire, or are not invalidated on logout.**
+- **Trusting a token the library did not actually verify**, which is exactly what Lab 7 exploits: a JSON Web Token can declare its own signing algorithm in its header, and if the verifying code honours an attacker-chosen `"alg": "none"` and skips verification, the token's claims (including a role) are accepted with no signature at all.
+
+<Diagram caption="Two authentication failures that compound: no lockout, then a signature that is never actually checked." code={`flowchart TD
+  A[Unlimited login attempts] --> B[Password guessed, or doesn't need to be]
+  C["alg: none accepted"] --> D[Attacker crafts an unsigned admin token directly]
+  B --> E[Account compromised]
+  D --> E`} />
+
+## Software or Data Integrity Failures (A08:2025)
+
+This category covers trusting something (code, a dependency, a serialized object, an auto-update) without verifying it actually came from where it claims to, and actually is what it claims to be. CI/CD pipelines that pull unverified dependencies, and deserializing untrusted data into live objects, both belong here. It overlaps with Chapter 2's A03 supply-chain material and is explored further in later DevSecOps and red-team chapters.
+
+## Security Logging & Alerting Failures (A09:2025)
+
+Renamed from "Security Logging and Monitoring Failures," this category covers two separate failures that often get confused:
+
+1. **Nothing is logged.** A failed login, a permission denial, or an input-validation failure leaves no record at all.
+2. **Something is logged, but nobody is told.** Events are written to a file no one reads, with no alerting, so a real attack looks identical to a quiet night, until someone happens to go looking afterwards.
+
+A system that records failed logins but never surfaces "500 failed logins from one address in ten minutes" as an alert has solved only half the problem. Lab 8 looks at exactly this gap in the Chapter 4 lab app.
+
+## Mishandling of Exceptional Conditions (A10:2025)
+
+Brand new in the 2025 list, this category covers what happens when something unexpected occurs: an error, a timeout, a partial failure midway through a multi-step operation. Two patterns recur:
+
+- **Disclosure**: an unhandled error shows the visitor a full stack trace, a raw database error, or other internal detail (seen already in this chapter's misconfiguration and injection labs).
+- **Failing open**: a check that is supposed to deny access by default instead grants it when something goes wrong, for example an authorization check that, on an unexpected error, defaults to "allow" instead of "deny." A system should fail in whichever direction is safe, and for access control that is almost always closed, not open.
+
+## Defender's view
+
+- Add rate limiting and lockout to every authentication endpoint, and verify a token's signature using an algorithm your own server chose, never one the token itself names.
+- Design for the failure case explicitly: what should happen on a timeout, a partial write, or an unexpected input? "Deny" and "roll back" are usually the safe defaults.
+- Alert on security-relevant log events, not just store them, and test that the alert actually fires before you need it.
+- Treat insecure design as a code-review and threat-modeling problem, not something a scanner will find for you.
+
+## Practice this
+
+- [Lab 7: Authentication failures](/chapters/04-web-attacks-i/lab-07-authentication-failures/) brute-forces a login with no lockout, then forges an admin token by exploiting `"alg": "none"`.
+- [Lab 8: Logging and error handling](/chapters/04-web-attacks-i/lab-08-logging-and-error-handling/) reviews what the application logs, what it alerts on, and what its error handling discloses.

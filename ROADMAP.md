@@ -21,7 +21,7 @@ Legend: Done / In progress / Planned. Each chapter targets 7+ labs. Lab status "
 | 1 | Foundations | Done (5 pages) | 8/8 written; 5 verified by running, 3 untested (1, 3, 8) | Done (10 questions) | Done (8 tools) |
 | 2 | Recon and OSINT | Done (5 pages) | 8/8 written; 7 verified by running, 1 untested in Docker (5 verified against real nginx) | Done (10 questions) | Done (8 tools) |
 | 3 | Scanning and enumeration | Done (5 pages) | 8/8 written; 7 verified against real services and tools, 1 reasoned only (see log) | Done (10 questions) | Done (10 tools) |
-| 4 | Web I (OWASP Top 10:2025) | Planned | 0/7 | Planned | Planned |
+| 4 | Web I (OWASP Top 10:2025) | Done (5 pages) | 8/8 written and verified against a real, running instance of the chapter's own app | Done (10 questions) | Done (13 tools) |
 | 5 | Web II (APIs, auth) | Planned | 0/7 | Planned | Planned |
 | 6 | Network attacks | Planned | 0/7 | Planned | Planned |
 | 7 | Exploitation and Metasploit | Planned | 0/7 | Planned | Planned |
@@ -52,8 +52,10 @@ Legend: Done / In progress / Planned. Each chapter targets 7+ labs. Lab status "
 | CVSS 3.1 calculator, Nmap command explainer | Browser | Done |
 | dig, dnspython, jq, ExifTool | Guide | Done |
 | Nmap, gobuster, ffuf, smbclient, snmpwalk, redis-cli | Guide | Done |
-| JWT decoder, cipher playgrounds, recipe builder, regex tester, password strength | Browser | Planned |
-| Burp, Metasploit, Hashcat, John, Ghidra and others | Guide | Planned (with their chapters) |
+| Password strength checker | Browser | Done |
+| Burp Suite, OWASP ZAP, sqlmap, hashcat | Guide | Done |
+| JWT decoder, cipher playgrounds, recipe builder, regex tester | Browser | Planned |
+| Metasploit, John the Ripper, Ghidra and others | Guide | Planned (with their chapters) |
 
 ## Decisions
 
@@ -108,3 +110,22 @@ The scan lab is a Docker network of fictional hosts built from `ubuntu:24.04`. T
 Not yet run: the Docker build itself (all three Dockerfiles and the Compose file; YAML and shell syntax are checked), the container ports and addresses, OS detection (`-O`), and `docker compose exec ... pkill vsftpd`. Two sandbox artifacts were filtered when documenting output: the sandbox's own control port 2024, and port 199 (snmpd listens on all addresses on one machine, but only on the infra host in the lab).
 
 Browser tools: 36 unit tests pass (`npm test`).
+
+## Lab verification log (Chapter 4)
+
+Acme Lab Shop is a Flask application built specifically for this course. Unlike the earlier chapters' lab networks, its Docker image was never built in the build sandbox; instead, the exact same app code was run directly with `python3 app.py` (Flask 3.1, PyJWT 2.7) and attacked with real curl, hashcat 6.2.6, and sqlmap 1.8.4, so every output quoted in the labs is genuine, not predicted. A mid-task sandbox reset wiped the first verification pass; everything below is from a second, independent run that reproduced identical results byte-for-byte (same hashes, same forged tokens, same error text), which is itself a useful confirmation that the app's behaviour is deterministic.
+
+| Lab | Status |
+|---|---|
+| 1 IDOR | Verified: order 101 (own) vs 103 (admin's, read as alice) vs 999 (404) vs /admin (403) |
+| 2 SSRF | Verified: `/fetch-avatar` reaching `/internal/ping` and `/.env` through the server itself |
+| 3 Security misconfiguration | Verified: `.env` disclosure, a real Werkzeug debugger traceback triggered by a UNION injection that breaks template formatting, and OS command injection on `/internal/ping` returning `uid=0(root)` |
+| 4 Cryptographic failures | Verified: all three MD5 password hashes cracked with hashcat in under a minute; a real JWT issued by the app had its HS256 secret (`acme2024`) recovered with hashcat mode 16500 using a targeted mask (`acme????`) in a few seconds; the recovered secret was used to forge a working admin token |
+| 5 SQL injection | Verified: boolean-based blind (3 rows true / 0 rows false), a UNION-based dump of `username:password_md5:role`, then sqlmap independently confirming the same injection, fingerprinting SQLite, and dumping the `users` table itself |
+| 6 Cross-site scripting | Verified: a stored `<script>` payload posted through the comment form persists and would execute for any later visitor; confirmed that removing the template's `\|safe` filter escapes it instead |
+| 7 Authentication failures | Verified: ten wrong passwords in a row all return 200 with no lockout, an eleventh correct attempt still succeeds; a hand-built `alg: none` token with an empty signature is accepted by `/admin` |
+| 8 Logging and error handling | Verified: the ten failed-login records from Lab 7 are visible on `/admin` with no alerting of any kind; a single stray quote in `/search` returns a raw SQLite syntax error naming the query shape |
+
+Not yet run: the Dockerfile and docker-compose.yml for Acme Lab Shop (the app itself was verified by running its source directly; the container packaging was only syntax- and YAML-checked).
+
+Browser tools: 43 unit tests pass (`npm test`), including 7 new ones for the password strength checker. Site tests: 99 pages crawled with no broken internal links, and browser end-to-end checks pass at 390px width.

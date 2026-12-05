@@ -1,0 +1,8 @@
+# Chapter 4: one fictional vulnerable web app. Reachable from this machine only, on 127.0.0.1:5001.
+name: pb-ch04-acme-shop
+services:
+  shop:
+    build: .
+    ports:
+      - "127.0.0.1:5001:5000"
+    restart: "no"

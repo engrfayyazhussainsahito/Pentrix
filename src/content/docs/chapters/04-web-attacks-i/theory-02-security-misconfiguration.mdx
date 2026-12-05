@@ -1,0 +1,49 @@
+---
+title: "Theory 2: Security misconfiguration (A02:2025)"
+description: "Debug mode, default secrets, leftover files, and the software supply chain."
+kind: theory
+minutes: 35
+labs:
+  - lab-03-security-misconfiguration
+sidebar:
+  order: 12
+---
+import Diagram from '@components/Diagram.astro';
+
+**Security Misconfiguration** moved from fifth place in the 2021 list to second in 2025. It is not one specific bug; it is everything an application, server, or framework was never actually asked to do wrong, it just was never told to do right. That makes it extremely common, because secure defaults have to be chosen deliberately, and a forgotten setting is far more likely than a deliberately introduced flaw.
+
+## What falls into this category
+
+- **Debug or development mode left on in production.** Frameworks like Flask's Werkzeug debugger show full interactive stack traces, including source code, local variable values, and file paths, to anyone who triggers an error.
+- **Default credentials or secrets** that ship with a framework, a sample config, or a tutorial, and are never changed.
+- **Unnecessary features enabled**: sample applications, admin consoles, directory listing, verbose server banners.
+- **Leftover files**: backups (`.bak`), environment files (`.env`), editor swap files, and version-control metadata (`.git/`) that end up inside the web root.
+- **Overly permissive cloud or network configuration**: storage buckets, databases, or internal endpoints reachable from the internet when they were only meant to be reached internally.
+- **Missing security headers** (covered from the attacker's reconnaissance side in Chapter 2's [HTTP header analyzer](/tools-hub/header-analyzer/)).
+
+<Diagram caption="One small misconfiguration rarely matters alone; several together often do." code={`flowchart TD
+  A[Debug mode left on] --> D[Full stack trace on error]
+  B[.env left in web root] --> E[Secrets disclosed]
+  C[Internal endpoint reachable] --> F[Reached from outside]
+  D --> G[Attacker now has source paths, a secret, and a reachable internal surface]
+  E --> G
+  F --> G`} />
+
+## Software Supply Chain Failures (A03:2025)
+
+New to the 2025 list, this category covers risk introduced through **dependencies and the build pipeline** rather than code you wrote: outdated or abandoned libraries with known flaws, packages pulled from untrusted sources, a compromised build step, or a dependency confused with a similarly named malicious package. Practically, this means keeping an inventory of what you depend on (a Software Bill of Materials), monitoring it for known vulnerabilities, and pinning and verifying what you pull in, exactly as this course's own `package-lock.json` and pinned container image tags do.
+
+## Why this category is dangerous
+
+A misconfiguration rarely grants access by itself. It is dangerous because it **compounds**: debug mode alone shows you a stack trace; a stack trace with a file path tells you the server's layout; a leftover `.env` file hands you a secret; and a reachable internal endpoint gives that secret somewhere to be used. None of these are exotic bugs. They are things a checklist would have caught.
+
+## Defender's view
+
+- Never run debug or development modes in anything reachable by the public.
+- Automate configuration with code (infrastructure as code) and compare live environments against a hardened baseline.
+- Remove default accounts, samples, and unused features before deployment, not after an incident.
+- Scan dependencies for known vulnerabilities on a schedule, and pin versions so builds are reproducible.
+
+## Practice this
+
+- [Lab 3: Security misconfiguration](/chapters/04-web-attacks-i/lab-03-security-misconfiguration/) finds a leftover `.env` file, triggers a debug-mode stack trace, and reaches an internal endpoint from outside.
